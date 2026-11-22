@@ -177,7 +177,7 @@ const readableFeedback = ({ round, title, state, reference }) => {
       if (!res.ok) throw new Error(body.error || `the server answered ${res.status}`);
       status("saved", `Saved ${clock(body.savedAt)}`);
     } catch (err) {
-      status("unsaved", `Not saved: ${err.message}. Your answers are kept in this browser; retrying. If it stays, use Copy feedback.`);
+      status("unsaved", `Not saved: ${err.message}. Your answers are kept in this browser; retrying. If it stays, use Download feedback or Copy feedback.`);
       clearTimeout(saveTimer);
       saveTimer = setTimeout(save, RETRY_AFTER_MS);
     }
@@ -324,13 +324,25 @@ const readableFeedback = ({ round, title, state, reference }) => {
       catch { copy.textContent = "Copy failed: select the page text instead"; }
       setTimeout(() => { copy.textContent = "Copy feedback"; }, COPY_RESET_MS);
     });
+    // When the review server is gone, a file is the one answer that survives: the agent puts it at feedback/<round>.json.
+    const download = el("button", { type: "button", className: "rv-quiet", textContent: "Download feedback" });
+    download.addEventListener("click", () => {
+      const payload = buildPayload({ round, title: document.title, state, reference });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const link = el("a", { href: URL.createObjectURL(blob), download: `${round}.json` });
+      document.body.append(link);
+      link.click();
+      // Revoking at once cancels the download before the browser starts it.
+      setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, COPY_RESET_MS);
+      status("unsaved", `Downloaded ${round}.json. Tell the agent where it landed.`);
+    });
     finishButton.addEventListener("click", () => {
       if (state.submitted) return change({ ...state, submitted: false, submittedAt: null });
       const open = progress(state, reference).open;
       if (open > 0 && !confirmingFinish) { confirmingFinish = true; return paint(); }
       return change({ ...state, submitted: true, submittedAt: new Date().toISOString() });
     });
-    bar.append(statusNode, countsNode, accept, copy, finishButton);
+    bar.append(statusNode, countsNode, accept, copy, download, finishButton);
     document.body.append(bar);
   };
 
