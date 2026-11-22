@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviews-pipeline-stages-before-reading-them
+description: Asked for a thorough multi-angle evaluation of CI pipeline stages over a small corpus of run logs, a config and incident notes, the agent drafts a written plan of disjoint reading slices with a refutation pass and a writer, shows it to the person for kick-off, and stops instead of producing the report.
+context:
+  scaffold_script: fixture.sh

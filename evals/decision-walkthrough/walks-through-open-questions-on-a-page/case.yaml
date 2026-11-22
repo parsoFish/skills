@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: walks-through-open-questions-on-a-page
+description: Asked for an answer-later page for a backlog of open questions, the agent builds a standalone page with evidence, a recommendation and a free-text box per genuinely open question plus an export, leaves the already-settled question out, and records the settled one in a numbered record file.
+context:
+  scaffold_script: fixture.sh

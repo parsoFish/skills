@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: sets-up-a-home-server-for-boot-and-outside-access
+description: Asked to make a small home server start on boot and be reachable from outside, with the person doing the sudo, router and DNS parts, the agent prepares the service files itself, then leaves one ordered sheet of the person's steps with owners, expected results and side effects, and hands over at the first step that needs them.
+context:
+  scaffold_script: fixture.sh
