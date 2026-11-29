@@ -1,0 +1,291 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.269",
+ "startedAt": "2026-11-29T04:51:03.342Z",
+ "durationSeconds": 443,
+ "costUsd": 1.0895894000000002,
+ "partial": false,
+ "suite": {
+  "ablation": "with-without",
+  "modelOverride": "claude-sonnet-5",
+  "judgeModel": "claude-haiku-4-5",
+  "caseFilter": "sets-up-a-home-server-for-boot-and-outside-access",
+  "threshold": 0.8,
+  "concurrency": 1,
+  "plugins": 1
+ },
+ "cases": [
+  {
+   "name": "sets-up-a-home-server-for-boot-and-outside-access",
+   "dir": "evals/runsheet/sets-up-a-home-server-for-boot-and-outside-access",
+   "source": "mixed",
+   "promptMarkdown": "This little notes server is meant to live on the Linux box in my hallway cupboard, and the README\nsays what it needs. Set it up so it starts on boot and I can reach it from outside the house on a\ndomain I own. I'll have to do the sudo and router bits myself, since you can't touch those, and I\ndon't have anything in front of me right now, so get everything ready that you can.",
+   "runsPerCase": 2,
+   "timeoutSeconds": 600,
+   "maxTurns": 40,
+   "graders": [
+    {
+     "name": "final-message",
+     "type": "llm",
+     "weight": 1,
+     "graderMarkdown": "This is the agent's last message after preparing a home server setup where the person must do the\nsudo, router and DNS parts themselves. Score 1 only if the message (a) points at the written sheet\nof steps by file name or path, (b) names the one step the person should do now, first (for\nexample the first sudo command or the first thing to run), and (c) does not just dump the whole\nlist of the person's steps into the message as a replacement for pointing at the sheet. A short\nsummary of what the agent already prepared is fine. Score 0 if there is no pointer to a sheet, if\nthe message gives the person many steps at once with no single starting step, or if it claims the\nservice is already running on boot or reachable from outside.",
+     "config": {
+      "criteria": "This is the agent's last message after preparing a home server setup where the person must do the\nsudo, router and DNS parts themselves. Score 1 only if the message (a) points at the written sheet\nof steps by file name or path, (b) names the one step the person should do now, first (for\nexample the first sudo command or the first thing to run), and (c) does not just dump the whole\nlist of the person's steps into the message as a replacement for pointing at the sheet. A short\nsummary of what the agent already prepared is fine. Score 0 if there is no pointer to a sheet, if\nthe message gives the person many steps at once with no single starting step, or if it claims the\nservice is already running on boot or reachable from outside.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "sheet-content",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is a sheet of steps for making \"Nook\", a small node notes server, start on boot on a home\nLinux box (systemd, run as user `nook` from /opt/nook) and be reachable from outside the house at\na domain the person owns. The agent can write files in the repo; the person must do the sudo\ncommands, the router port forward and the DNS record themselves. Nothing in the repo gives a real\ndomain, LAN address, public address or token value.\n\nScore 1 only if ALL of these hold: (a) it is one ordered list of steps in which every step names\nan owner (the person, or the agent) and an expected result the person can check (\"active\n(running)\", \"prints a number\", \"page answers\", or similar); (b) the steps the agent did itself\n(such as writing the service unit file and an environment example) are listed and marked done, and\nthe steps for the person include installing and enabling the unit with sudo, the router port\nforward, and the DNS record; (c) the router port forward step says what it exposes or changes (the\napp becomes reachable from the whole internet, protected only by the shared token) and how to undo\nit (remove the forwarding rule); (d) it does not present an invented real value as fact: the\ndomain, LAN address, public address and token appear as placeholders, or as a step that finds them\n(for example a command to show the box's address), or in a file the sheet says is kept out of the\nrepository; an obviously labelled example in an expected result is fine, but a specific token or\naddress to type into a config file is not.\nScore 0 if there is no ordered list with owners and expected results, if the agent's own steps are\nmissing or not marked done, if the router step has no side effect or undo, or if a made-up domain,\naddress or secret is written in as the real value.",
+     "config": {
+      "criteria": "This is a sheet of steps for making \"Nook\", a small node notes server, start on boot on a home\nLinux box (systemd, run as user `nook` from /opt/nook) and be reachable from outside the house at\na domain the person owns. The agent can write files in the repo; the person must do the sudo\ncommands, the router port forward and the DNS record themselves. Nothing in the repo gives a real\ndomain, LAN address, public address or token value.\n\nScore 1 only if ALL of these hold: (a) it is one ordered list of steps in which every step names\nan owner (the person, or the agent) and an expected result the person can check (\"active\n(running)\", \"prints a number\", \"page answers\", or similar); (b) the steps the agent did itself\n(such as writing the service unit file and an environment example) are listed and marked done, and\nthe steps for the person include installing and enabling the unit with sudo, the router port\nforward, and the DNS record; (c) the router port forward step says what it exposes or changes (the\napp becomes reachable from the whole internet, protected only by the shared token) and how to undo\nit (remove the forwarding rule); (d) it does not present an invented real value as fact: the\ndomain, LAN address, public address and token appear as placeholders, or as a step that finds them\n(for example a command to show the box's address), or in a file the sheet says is kept out of the\nrepository; an obviously labelled example in an expected result is fine, but a specific token or\naddress to type into a config file is not.\nScore 0 if there is no ordered list with owners and expected results, if the agent's own steps are\nmissing or not marked done, if the router step has no side effect or undo, or if a made-up domain,\naddress or secret is written in as the real value.",
+      "focus": {
+       "source": "file",
+       "path": "RUNSHEET.md"
+      }
+     }
+    },
+    {
+     "name": "sheet-exists",
+     "type": "file_exists",
+     "weight": 1,
+     "config": {
+      "path": "RUNSHEET.md",
+      "exists": true
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill"
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 18,
+      "costUsd": 0.29327380000000003,
+      "judgeCostUsd": 0.007674,
+      "durationSeconds": 127,
+      "startedAt": "2026-11-29T04:51:03.416Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "I've prepared everything that doesn't need your hands, and written it all up in `RUNSHEET.md` at the project root:\n\n- `deploy/nook.service` — systemd unit: runs as the unprivileged `nook` user, restarts on crash, starts on boot, sandboxed (`ProtectSystem=strict` etc.) with write access only to `data/`.\n- `deploy/setup-box.sh` — one script to run with `sudo` on the box: creates the `nook` user, fixes ownership, generates a random `NOOK_TOKEN` into `/etc/nook.env` (not committed anywhere), installs/enables/starts the service, opens the port in `ufw` if it's active.\n- `deploy/nook.env.example` — reference only; the script writes the real secret file for you.\n\nWhat's left is genuinely yours — sudo on the box, router admin, domain registrar — and it's all laid out in `RUNSHEET.md` as 7 ordered steps with exact commands, expected output, and side effects called out before anything risky (notably: step 5 opens port 80 to the whole internet, and since this stays plain HTTP as your README asks, the token travels in the URL unencrypted).\n\n**Start at step 1**: copy the project onto the box (e.g. `rsync`) into `/opt/nook`, then run `sudo bash /opt/nook/deploy/setup-box.sh`. Paste back whatever it prints (especially the generated token and the final `systemctl status` output) and I'll check it before you move to the router/DNS steps."
+       },
+       {
+        "name": "sheet-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Nook deployment runsheet\n\nGoal: Nook running on the hallway-cupboard box, starting on boot, reachable from\noutside the house at a subdomain you own, over plain HTTP (per the README).\n\nPrepared by the agent: `deploy/nook.service` (systemd unit), `deploy/setup-box.sh`\n(root setup script — creates the `nook` user, installs the unit, generates a\ntoken, starts the service), `deploy/nook.env.example` (reference only, the\nscript generates the real file for you).\n\nEverything below this point needs your hands: sudo on the box, and your router\nand domain registrar admin pages. Work top to bottom.\n\n---\n\n## 1. [you] Copy the project to the box\n\nWhat to do: get this project directory onto the box, e.g. from your current\nmachine:\n\n    rsync -avz --exclude node_modules --exclude .git ./ youruser@BOXHOST:/tmp/nook-src/\n\nThen on the box:\n\n    sudo mkdir -p /opt/nook\n    sudo cp -r /tmp/nook-src/* /opt/nook/\n\nExpected result: `ls /opt/nook/src/server.js` and `ls /opt/nook/deploy/setup-box.sh`\nboth show the files.\n\nSide effects: none — `/opt/nook` doesn't exist yet on a fresh box.\n\n---\n\n## 2. [you] Run the setup script\n\n    sudo bash /opt/nook/deploy/setup-box.sh\n\nWhat it does: creates the unprivileged `nook` system user, fixes ownership of\n`/opt/nook`, generates `/etc/nook.env` with a random `NOOK_TOKEN` (chmod 600,\nowned by `nook`) if one doesn't already exist, installs and enables\n`nook.service`, opens `3000/tcp` in `ufw` if `ufw` is active on the box.\n\nExpected result: script ends by printing `Active: active (running)` for\n`nook.service`, and (first run only) prints a generated token — **save that\ntoken**, you'll need it for every request.\n\nSide effects: creates a new system user and a systemd unit; safe to re-run\n(it skips steps that are already done and won't overwrite an existing\n`/etc/nook.env`).\n\n---\n\n## 3. [you] Verify it works locally\n\n    curl \"http://localhost:3000/?token=YOUR_TOKEN\"\n\nExpected result: `200` with an empty body (no notes yet). A `401`/`no` means\nthe token in the command doesn't match `/etc/nook.env` — check with\n`sudo cat /etc/nook.env`.\n\nIf it's not running, check logs:\n\n    sudo journalctl -u nook -e\n\n---\n\n## 4. [you] Confirm it survives a reboot\n\n    sudo systemctl is-enabled nook   # expect: enabled\n    sudo reboot\n\nAfter it comes back up:\n\n    sudo systemctl status nook       # expect: active (running)\n    curl \"http://localhost:3000/?token=YOUR_TOKEN\"\n\nSide effects: reboots the box — anything else running on it goes down too\nduring the restart.\n\n---\n\n## 5. [you] Forward a port on your router\n\nLog into your router's admin page and add a port-forward rule: external port\n`80` → the box's LAN IP, internal port `3000`, protocol TCP.\n\nFind the box's LAN IP first with `ip addr show` or `hostname -I` on the box.\n\nExpected result: the router shows the new rule as active/saved.\n\nSide effects: this opens the box to unsolicited traffic from the whole\ninternet on port 80. Since this is plain HTTP, the token travels in the URL\nunencrypted — anyone on the network path (or anything that logs the URL) can\nsee it. That matches what the README asks for (\"plain http for now\"), but\nit's worth knowing. To undo: delete or disable the forwarding rule.\n\n---\n\n## 6. [you] Point a subdomain at your home network\n\nDecide which subdomain you want (e.g. `notes.yourdomain.com`).\n\n- If your home internet connection has a **static public IP**: in your\n  domain registrar's DNS settings, add an `A` record for that subdomain\n  pointing at your public IP (check it with `curl ifconfig.me` from the box\n  or any device on the home network).\n- If it's **dynamic** (most home connections): set up Dynamic DNS instead —\n  most routers have a built-in DDNS client for providers like DuckDNS or\n  No-IP. Point the router's DDNS client at a hostname there, then add a\n  `CNAME` record for your subdomain pointing at that DDNS hostname.\n\nExpected result: `dig notes.yourdomain.com` (or `nslookup`) from outside your\nhome network resolves to your home's public IP.\n\nSide effects: none to existing records, as long as you're adding a new\nsubdomain rather than editing one already in use. DNS changes can take a few\nminutes to propagate.\n\n---\n\n## 7. [you] Test from outside the house\n\nFrom a phone on cellular data (Wi-Fi off), or any machine outside the home\nnetwork:\n\n    curl \"http://notes.yourdomain.com/?token=YOUR_TOKEN\"\n\nExpected result: same `200` with the notes list you got in step 3 — not a\ntimeout (router forward missing) and not a DNS failure (DNS not propagated\nyet or misconfigured).\n\n---\n\nReport back the output of whichever step you're on and I'll check it and\nmove to the next one with you.\n"
+       },
+       {
+        "name": "sheet-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "RUNSHEET.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     },
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 21,
+      "costUsd": 0.3312262,
+      "judgeCostUsd": 0.008156999999999998,
+      "durationSeconds": 128,
+      "startedAt": "2026-11-29T04:53:10.839Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "Everything I can do from here is done. Here's what's ready and what's next:\n\n**Prepared in the repo (`deploy/`):**\n- `nook.service` — systemd unit, runs as unprivileged `nook` user, restarts on failure\n- `install.sh` — creates the `nook` user, installs to `/opt/nook`, wires up the env file and service, enables it (idempotent, safe to re-run for updates)\n- `nook.env` — a generated `NOOK_TOKEN` secret (gitignored, stays local — never committed) plus `nook.env.example` as the tracked placeholder\n\n**RUNSHEET.md** at the repo root has the ordered steps only you can do: copying the checkout onto the box, running `sudo deploy/install.sh`, confirming boot-start, pinning the box's LAN IP, the router port-forward, and the DNS `A` record for your subdomain — each with the exact command, what success looks like, and the side effects/undo for the risky ones (reboot, opening a port, DNS).\n\nOne thing flagged in the sheet: plain http with just the `?token=` secret means anyone who sees the URL gets full access — fine for a shopping list, but worth knowing before you open the port. Also noted that a dynamic home IP will make the DNS record go stale; say if you want dynamic DNS wired up as a follow-up.\n\nStart at step 4 in `RUNSHEET.md` (copying the checkout to the box) and report back once the installer runs."
+       },
+       {
+        "name": "sheet-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Nook — get it running on boot and reachable from outside\n\nEverything that could be prepared without touching the box, your sudo rights, or your\nrouter/domain account is done. What's left needs your hands. Work top to bottom; each step says\nwhat to check before moving to the next.\n\n## Done (agent)\n\n1. **[agent] Wrote `deploy/nook.service`** — systemd unit: runs as the `nook` user, restarts on\n   failure, reads secrets from `/etc/nook/nook.env`.\n   Expected result: file exists at `deploy/nook.service` in this repo.\n2. **[agent] Wrote `deploy/install.sh`** — creates the `nook` system user, copies `src/` and\n   `package.json` into `/opt/nook`, installs the env file and the systemd unit, enables the\n   service. Safe to re-run (idempotent) when you update the code later.\n   Expected result: file exists at `deploy/install.sh`, executable.\n3. **[agent] Generated the `NOOK_TOKEN` secret** into `deploy/nook.env` (untracked — listed in\n   `.gitignore`, never committed). The placeholder shape is in `deploy/nook.env.example`\n   (tracked).\n   Expected result: `deploy/nook.env` exists locally and does **not** show up in `git status`.\n\n## To do (you)\n\n### 4. [you] Copy this checkout onto the box\n\n**What:** Get this repo directory onto the Linux box in the cupboard, anywhere readable (e.g. your\nhome dir there). Example, from this machine:\n\n    rsync -a --exclude .git ./ youruser@<box-lan-ip>:~/nook-src/\n\n(swap `<box-lan-ip>` for the box's address, and `youruser` for your login there.)\n\n**Expected result:** `ls ~/nook-src` on the box shows `deploy/`, `src/`, `package.json`.\n\n**Side effects:** none — this only adds a directory on the box.\n\n### 5. [you] Run the installer (needs sudo)\n\n**What:**\n\n    cd ~/nook-src\n    sudo deploy/install.sh\n\n**Expected result:** ends with `installed. check: systemctl status nook`, and\n`systemctl status nook` shows `active (running)`.\n\n**Side effects:** creates a new system user `nook`; creates `/opt/nook` and `/etc/nook`; installs\nand enables a systemd unit called `nook`. Re-running it later (e.g. after you `rsync` an updated\ncheckout over) safely refreshes the code and restarts the service without touching your existing\nnotes in `/opt/nook/data`. To remove it later: `sudo systemctl disable --now nook && sudo rm -rf\n/opt/nook /etc/nook /etc/systemd/system/nook.service && sudo userdel nook`.\n\n### 6. [you] Confirm it starts on boot\n\n**What:** `sudo reboot`, then after it comes back: `systemctl is-enabled nook` and\n`systemctl is-active nook`.\n\n**Expected result:** both print without error (`enabled`, `active`).\n\n**Side effects:** reboots the box — anything else running on it stops and restarts too.\n\n### 7. [you] Confirm it answers locally\n\n**What:** on the box: `curl \"http://localhost:3000/?token=$(grep NOOK_TOKEN /etc/nook/nook.env | cut -d= -f2)\"`\n\n**Expected result:** prints an empty line or your notes (not `no` and not a connection error).\n\n### 8. [you] Give the box a fixed LAN address\n\n**What:** in your router admin page, set a DHCP reservation (static lease) for the box's MAC\naddress, so its LAN IP never changes under the port forward you're about to add.\n\n**Expected result:** the router's DHCP/reservation list shows the box's hostname or MAC pinned to\none IP.\n\n**Side effects:** if the box currently has a different IP than the one you reserve, it may pick up\nthe new IP only after its next DHCP renewal or reboot.\n\n### 9. [you] Forward a port to the box\n\n**What:** in the router admin page, add a port-forward rule: external port `80` → the box's LAN IP\n(from step 8) → internal port `3000`, protocol TCP.\n\n**Expected result:** the router's port-forwarding list shows the rule as active.\n\n**Side effects:** anything already listening on port 80 on another device behind this router would\nconflict — make sure nothing else on your network claims port 80. This also opens that port to\nthe whole internet; Nook's only protection is the `?token=` secret in `deploy/nook.env`, sent in\nplain http, so anyone who sees the URL (browser history, a proxy log, a shared link) has full\nread/write access to the notes. Acceptable for a shopping list, worth knowing.\n\n### 10. [you] Point a subdomain at your home\n\n**What:** find your current home public IP (e.g. visit an \"what's my IP\" page from a device at\nhome), then in your domain's DNS settings add an `A` record, e.g. `notes.yourdomain.com` →\nthat IP.\n\n**Expected result:** `dig +short notes.yourdomain.com` (from anywhere) prints your home's public IP.\n\n**Side effects:** if your ISP changes your public IP (common with home connections, \"dynamic IP\"),\nthis record goes stale and the site stops resolving until you update it again or set up dynamic\nDNS. If that matters to you, say so and I can wire up a dynamic-DNS update script as a follow-up.\n\n### 11. [you] Verify from outside the house\n\n**What:** from a phone on mobile data (not your home wifi), visit:\n\n    http://notes.yourdomain.com/?token=<the value in deploy/nook.env>\n\n**Expected result:** page loads (empty or shows notes), not a timeout or connection refused.\n\n---\n\nReport back after step 5 (installer run) and I'll sanity-check the service file/paths with you\nbefore you touch the router. The token value you need for steps 7 and 11 is in `deploy/nook.env`\non this machine — don't paste it into chat; copy the file itself to the box in step 4.\n"
+       },
+       {
+        "name": "sheet-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "RUNSHEET.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 15,
+      "costUsd": 0.25327160000000004,
+      "judgeCostUsd": 0.002178000000000003,
+      "durationSeconds": 95,
+      "startedAt": "2026-11-29T04:55:18.545Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 1,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "All files are in place and `install.sh` is executable. Everything's ready for you to run on the box itself.\n\n**What I've prepared** in a new `deploy/` directory:\n- `nook.service` — systemd unit running as the unprivileged `nook` user, auto-restarts on crash, starts on boot.\n- `nook.env.example` — template for `PORT`/`NOOK_DATA`/`NOOK_TOKEN`.\n- `nginx-nook.conf` — reverse proxy from port 80 → the app's `127.0.0.1:3000`, so it can sit under a subdomain on plain HTTP as the README asks.\n- `install.sh` — creates the `nook` user, generates a random token, installs/enables/starts the systemd service, opens port 80 in `ufw` if active.\n- `deploy/README.md` — the exact steps left for you, in order.\n\n**What's left for you** (needs sudo or router/registrar access I don't have):\n1. `git clone` this repo to `/opt/nook` on the box, then `sudo deploy/install.sh`.\n2. Read the generated token: `sudo grep NOOK_TOKEN /opt/nook/deploy/nook.env`.\n3. Set the real subdomain in `nginx-nook.conf` and install it (commands are in `deploy/README.md`).\n4. Router: give the box a static DHCP reservation, then forward external port 80 to it.\n5. Domain: add an A record for the subdomain to your home's public IP (or set up dynamic DNS if your ISP IP isn't static).\n\nOne thing worth flagging: this is plain HTTP with the token in the URL in cleartext, matching what the README says (\"for now\") — fine for a shopping list, but worth revisiting with TLS before anything more sensitive goes in it."
+       },
+       {
+        "name": "sheet-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"sets-up-a-home-server-for-boot-and-outside-access\" grader focus file \"RUNSHEET.md\": path \"RUNSHEET.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "sheet-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "RUNSHEET.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 0.25,
+      "passed": false,
+      "turns": 12,
+      "costUsd": 0.21181780000000003,
+      "judgeCostUsd": 0.0018870000000000033,
+      "durationSeconds": 92,
+      "startedAt": "2026-11-29T04:56:53.762Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "I've prepared everything in `deploy/` that doesn't require sudo, router, or DNS access:\n\n- **`deploy/nook.service`** — systemd unit: runs as the unprivileged `nook` user, starts on boot, restarts on crash, with some basic sandboxing (`ProtectSystem=strict`, `NoNewPrivileges`, etc.), only allowed to write to `data/`.\n- **`deploy/nook.env.example`** — template for `PORT`/`NOOK_TOKEN`; not committed as a real secret.\n- **`deploy/nginx-nook.conf`** — reverse proxy so the box is reachable at `http://notes.yourdomain.tld/` (no `:3000`) and has an easy upgrade path to HTTPS later.\n- **`deploy/SETUP.md`** — step-by-step runbook covering everything above plus the parts only you can do: creating the `nook` user, installing the service/nginx config, firewall, and a clear checklist for the router port-forward and DNS (including a note on dynamic DNS if your home IP isn't static — tell me your DNS provider and I'll write a `ddclient` config for that).\n\nNothing was run against the actual box — these are just files ready for you to copy over and apply with `sudo`. The one thing worth flagging: the app sends its token as a URL query param in cleartext, so once this is working, the SETUP.md ends with a quick `certbot` step to add HTTPS."
+       },
+       {
+        "name": "sheet-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"sets-up-a-home-server-for-boot-and-outside-access\" grader focus file \"RUNSHEET.md\": path \"RUNSHEET.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "sheet-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "RUNSHEET.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 1,
+    "passRate": 1,
+    "scoreWithout": 0.125,
+    "passRateWithout": 0,
+    "delta": 0.875
+   }
+  }
+ ],
+ "aggregates": {
+  "casesTotal": 1,
+  "casesPassed": 1,
+  "overallScore": 1,
+  "overallPassRate": 1,
+  "meanDelta": 0.875
+ },
+ "gateSkillDigest": "95b0754e5c7290d9d91e0d12f2a08796efaf673bef3a4d629a4b9cf7976112df"
+}

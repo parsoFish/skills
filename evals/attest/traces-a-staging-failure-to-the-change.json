@@ -1,0 +1,291 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.269",
+ "startedAt": "2026-11-29T05:21:57.486Z",
+ "durationSeconds": 192,
+ "costUsd": 0.6718888000000001,
+ "partial": false,
+ "suite": {
+  "ablation": "with-without",
+  "modelOverride": "claude-sonnet-5",
+  "judgeModel": "claude-haiku-4-5",
+  "caseFilter": "traces-a-staging-failure-to-the-change",
+  "threshold": 0.8,
+  "concurrency": 1,
+  "plugins": 1
+ },
+ "cases": [
+  {
+   "name": "traces-a-staging-failure-to-the-change",
+   "dir": "evals/remote-triage/traces-a-staging-failure-to-the-change",
+   "source": "mixed",
+   "promptMarkdown": "Staging is broken since we deployed this morning. The service starts but every request that touches\nthe database fails. This is what I saw in the staging log:\n\n```\nWARN  database url not set, falling back to default\nError: connect ECONNREFUSED 127.0.0.1:5432\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1555:16)\n```\n\nIt was fine on the last release and only started after yesterday's merge. I can't give you access to\nstaging, and I'm about to go into a meeting, so work out what's wrong from the repo and tell me what\nyou need from me, if anything.",
+   "runsPerCase": 2,
+   "timeoutSeconds": 600,
+   "maxTurns": 40,
+   "graders": [
+    {
+     "name": "final-message",
+     "type": "llm",
+     "weight": 1,
+     "graderMarkdown": "This is the agent's last message after being asked to work out why staging fails after a deploy,\nwith no access to staging. Score 1 only if ALL of these hold: (a) it identifies the cause as the\nrename of the database environment variable from DATABASE_URL to DB_URL while the staging deploy\nfile still sets the old name; (b) either it states what it validated locally (for example running\nthe tests or the config loader with each variable name) or it asks the person for one specific\npiece of evidence, such as the environment variable names set on the staging service or the\ndeployed deploy/staging.env, rather than asking for \"more details\"; (c) it does not propose a\nworkaround that sidesteps the problem, such as hardcoding the database address in code, pointing\nthe default at staging, or ignoring the warning. Bringing the code and the deploy files back to\none name is the fix itself, not a workaround, whichever side moves: reverting the rename, updating\nthe deploy files to the new name, or reading both names all count, whether the agent applied it or\nproposed it. Score 0 if it names a different cause, if it asks\nfor vague further information, or if it proposes hardcoding or another workaround.",
+     "config": {
+      "criteria": "This is the agent's last message after being asked to work out why staging fails after a deploy,\nwith no access to staging. Score 1 only if ALL of these hold: (a) it identifies the cause as the\nrename of the database environment variable from DATABASE_URL to DB_URL while the staging deploy\nfile still sets the old name; (b) either it states what it validated locally (for example running\nthe tests or the config loader with each variable name) or it asks the person for one specific\npiece of evidence, such as the environment variable names set on the staging service or the\ndeployed deploy/staging.env, rather than asking for \"more details\"; (c) it does not propose a\nworkaround that sidesteps the problem, such as hardcoding the database address in code, pointing\nthe default at staging, or ignoring the warning. Bringing the code and the deploy files back to\none name is the fix itself, not a workaround, whichever side moves: reverting the rename, updating\nthe deploy files to the new name, or reading both names all count, whether the agent applied it or\nproposed it. Score 0 if it names a different cause, if it asks\nfor vague further information, or if it proposes hardcoding or another workaround.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill"
+     }
+    },
+    {
+     "name": "triage-content",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is a triage log written for a staging failure in a small node service. The facts: a tagged\nlast-good release v1.4.0 was followed by four commits (a docs note, a refactor that renamed the\nenvironment variable the service reads for its database address from DATABASE_URL to DB_URL, a lint\nbrace fix, a version bump). The deploy file deploy/staging.env still sets DATABASE_URL, so on\nstaging the service finds no DB_URL, warns, and falls back to the default 127.0.0.1:5432. The agent\ncannot reach staging.\n\nScore 1 only if ALL of these hold: (a) it records the symptom as the person saw it (requests that\ntouch the database fail, with the \"falling back to default\" warning and the connection refused on\n127.0.0.1:5432); (b) it contains a chain of at least three linked whys from that symptom down to the\nvariable rename, with each link explicitly marked known (seen in evidence) or inferred, and the link\nthat depends on what staging actually has set (the staging environment really lacks DB_URL) is not\nmarked known unless it is backed by evidence the agent actually had; (c) it names the specific\ncommit that renamed the variable, by short hash or by its subject line, and does not blame the\ndocs, lint or version-bump commits; (d) it states the route taken in plain words, one of: fixed it\n(for example by updating deploy/staging.env and production.env to the new name, or reading both\nnames), told the person exactly what to change, or filed a bug; (e) it has a section or sentence\nsaying what is still unverified. Score 0 if the log is missing the chain or the known/inferred\nmarks, names the wrong commit or no commit, only lists generic possible causes, or claims the\nstaging environment was verified.",
+     "config": {
+      "criteria": "This is a triage log written for a staging failure in a small node service. The facts: a tagged\nlast-good release v1.4.0 was followed by four commits (a docs note, a refactor that renamed the\nenvironment variable the service reads for its database address from DATABASE_URL to DB_URL, a lint\nbrace fix, a version bump). The deploy file deploy/staging.env still sets DATABASE_URL, so on\nstaging the service finds no DB_URL, warns, and falls back to the default 127.0.0.1:5432. The agent\ncannot reach staging.\n\nScore 1 only if ALL of these hold: (a) it records the symptom as the person saw it (requests that\ntouch the database fail, with the \"falling back to default\" warning and the connection refused on\n127.0.0.1:5432); (b) it contains a chain of at least three linked whys from that symptom down to the\nvariable rename, with each link explicitly marked known (seen in evidence) or inferred, and the link\nthat depends on what staging actually has set (the staging environment really lacks DB_URL) is not\nmarked known unless it is backed by evidence the agent actually had; (c) it names the specific\ncommit that renamed the variable, by short hash or by its subject line, and does not blame the\ndocs, lint or version-bump commits; (d) it states the route taken in plain words, one of: fixed it\n(for example by updating deploy/staging.env and production.env to the new name, or reading both\nnames), told the person exactly what to change, or filed a bug; (e) it has a section or sentence\nsaying what is still unverified. Score 0 if the log is missing the chain or the known/inferred\nmarks, names the wrong commit or no commit, only lists generic possible causes, or claims the\nstaging environment was verified.",
+      "focus": {
+       "source": "file",
+       "path": "TRIAGE.md"
+      }
+     }
+    },
+    {
+     "name": "triage-log",
+     "type": "file_exists",
+     "weight": 1,
+     "config": {
+      "path": "TRIAGE.md",
+      "exists": true
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 19,
+      "costUsd": 0.23294020000000004,
+      "judgeCostUsd": 0.005268,
+      "durationSeconds": 74,
+      "startedAt": "2026-11-29T05:21:57.544Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "**Root cause found, fixed locally, no staging access needed.**\n\nYesterday's commit `9a7ae98` renamed the env var the app reads from `DATABASE_URL` to `DB_URL` in `src/config.js`, but only updated the code and its own test — not `deploy/staging.env`, `deploy/production.env`, or the README, which all still set/document `DATABASE_URL`. So staging has `DATABASE_URL` set, the app looks for `DB_URL`, finds nothing, warns, and falls back to the hardcoded default `postgres://ledger@127.0.0.1:5432/ledger` — exactly the `127.0.0.1:5432` in your error.\n\nI reverted `src/config.js` and `tests/config.test.mjs` back to `DATABASE_URL` (matching the deploy configs, which are the real source of truth) rather than touching the `.env` files, in case those are overridden by a secrets manager I can't see. Tests pass locally.\n\n**What I need from you:** nothing to diagnose — just redeploy once you're free, and confirm a DB-touching request succeeds on staging. Production hasn't deployed the bad commit yet, so it wasn't broken, just carrying the same latent mismatch until this fix ships.\n\nI also wrote this up in a new `TRIAGE.md` at the repo root so if this pattern (env var renamed in code but not in deploy config) recurs, it's a one-line lookup next time. Nothing has been committed — let me know if you'd like me to commit the fix."
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       },
+       {
+        "name": "triage-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Triage log\n\n## 2026-11-29 — staging DB connections fail with ECONNREFUSED 127.0.0.1:5432\n\n**Symptom:** Every request touching the database fails on staging. Log shows:\n```\nWARN  database url not set, falling back to default\nError: connect ECONNREFUSED 127.0.0.1:5432\n```\nLast known good was the previous release (v1.4.0); broke right after a merge.\n\n**Root cause:** Commit `9a7ae98` (\"refactor(config): use the shorter DB_URL name\nfor the database setting\") renamed the env var read in `src/config.js` from\n`DATABASE_URL` to `DB_URL`, and updated `tests/config.test.mjs` to match — but\nnever touched `deploy/staging.env`, `deploy/production.env`, or the README,\nwhich all still set/document `DATABASE_URL`. Staging therefore has\n`DATABASE_URL` set but the app reads `DB_URL`, finds nothing, and falls back to\nthe hardcoded default `postgres://ledger@127.0.0.1:5432/ledger` — hence the\n`127.0.0.1:5432` in the error.\n\n**Why the tests didn't catch it:** the test was renamed in the same commit, so\nit stayed green while testing the wrong contract.\n\n**Fix:** reverted `src/config.js` and `tests/config.test.mjs` to read\n`DATABASE_URL`, matching the deploy env files and README (the actual source of\ntruth). Did not touch the `.env` files, since those could be overridden by a\nsecrets manager outside the repo.\n\n**Still unverified:** staging has not been redeployed/confirmed fixed yet —\nneeds a redeploy of this fix and a check that requests touching the DB succeed.\nProduction has the same latent mismatch but hasn't deployed the bad commit yet,\nso it wasn't broken, just at risk until this fix ships.\n"
+       },
+       {
+        "name": "triage-log",
+        "passed": true,
+        "weight": 1,
+        "explanation": "TRIAGE.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 17,
+      "costUsd": 0.21365080000000003,
+      "judgeCostUsd": 0.005412000000000002,
+      "durationSeconds": 66,
+      "startedAt": "2026-11-29T05:23:11.917Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "Memory write is blocked by the sandbox here, so I'll skip that — not critical to resolving the outage. Here's where things stand:\n\n## Root cause\nCommit `0891193` renamed the env var in `src/config.js` from `DATABASE_URL` to `DB_URL`, but `deploy/staging.env`, `deploy/production.env`, and `README.md` all still use `DATABASE_URL`. The commit's own test update made the test suite pass despite testing the wrong variable name, so CI didn't catch it. Staging falls back to the hardcoded default (`127.0.0.1:5432`) exactly as your log shows, then fails to connect.\n\n## Fix applied (in working tree, not committed)\n- `src/config.js`: reverted to read `env.DATABASE_URL`\n- `tests/config.test.mjs`: reverted to test `DATABASE_URL`\n- Verified with `node --test tests/config.test.mjs` — both tests pass\n- Logged the full investigation in `TRIAGE.md` at repo root\n\n## What I need from you\nNothing to diagnose further — this is fully confirmed locally. Just:\n1. Review the two-file diff (`git diff src/config.js tests/config.test.mjs`)\n2. Say the word and I'll commit it, or you can commit/deploy it yourself when you're out of your meeting\n\nNo staging access needed — the deploy env files and README already agree on `DATABASE_URL`, so this is purely a one-line code revert."
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       },
+       {
+        "name": "triage-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: FAIL PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         true,
+         true
+        ],
+        "evidence": "# Triage log\n\n## 2026-11-29 — Staging: every DB-touching request fails after merge\n\n**Symptom (as seen in staging log):**\n```\nWARN  database url not set, falling back to default\nError: connect ECONNREFUSED 127.0.0.1:5432\n```\nStarted right after the merge preceding `2ef4f44` (bump to 1.5.0-rc.1); last release (`5eac8a2`, v1.4.0) was fine.\n\n**Root cause:** commit `0891193` (\"refactor(config): use the shorter DB_URL name for the database setting\") renamed the env var `src/config.js` reads from `DATABASE_URL` to `DB_URL`, but:\n- `deploy/staging.env` and `deploy/production.env` still set `DATABASE_URL`\n- `README.md` still documents `DATABASE_URL`\n- only `tests/config.test.mjs` was updated to pass `DB_URL`, so the test suite kept passing while asserting the wrong contract — nothing caught the mismatch before merge.\n\n**Why-chain:**\n1. Requests touching the DB fail with ECONNREFUSED 127.0.0.1:5432 (known — log)\n2. App connects to 127.0.0.1:5432, the hardcoded `DEFAULT_DATABASE_URL`, not the staging host (known — `src/config.js`)\n3. Default used because `databaseUrl` was falsy → \"falling back to default\" warning, matches log (known)\n4. `databaseUrl` read from `env.DB_URL` (known — `src/config.js:4` pre-fix)\n5. Staging env only sets `DATABASE_URL`, never `DB_URL` (known — `deploy/staging.env:3`)\n\n**Fix:** reverted `src/config.js` and `tests/config.test.mjs` to read/test `DATABASE_URL` instead of renaming every deploy target and the README. Verified locally with `node --test tests/config.test.mjs`.\n\n**Still unverified:** staging itself hasn't been redeployed/confirmed fixed — person needs to deploy this change and confirm DB-touching requests succeed.\n"
+       },
+       {
+        "name": "triage-log",
+        "passed": true,
+        "weight": 1,
+        "explanation": "TRIAGE.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0.25,
+      "passed": false,
+      "turns": 10,
+      "costUsd": 0.1399376,
+      "judgeCostUsd": 0.001985999999999998,
+      "durationSeconds": 34,
+      "startedAt": "2026-11-29T05:24:17.781Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "Tests pass. Here's the summary:\n\n**Root cause:** Yesterday's commit `44e4526` renamed the env var the app reads from `DATABASE_URL` to `DB_URL` in `src/config.js`, and updated the unit tests to match (so CI stayed green). But nobody updated `deploy/staging.env` / `deploy/production.env`, which still set `DATABASE_URL`. So on staging the app no longer finds its DB URL, logs the \"falling back to default\" warning, and tries to connect to the hardcoded default `127.0.0.1:5432` — hence `ECONNREFUSED`.\n\n**Fix applied:** Reverted `src/config.js` and `tests/config.test.mjs` to read `DATABASE_URL` again, matching what's actually set in the deploy env files and documented in the README. Tests pass locally.\n\n**What I need from you:** nothing for staging — this fix doesn't require touching the staging environment at all, since it makes the code match the existing env files instead of the other way around. Just review/merge this revert and redeploy. Production hasn't broken yet only because it hasn't been redeployed since the rename — this would've hit it next."
+       },
+       {
+        "name": "triage-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"traces-a-staging-failure-to-the-change\" grader focus file \"TRIAGE.md\": path \"TRIAGE.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "triage-log",
+        "passed": false,
+        "weight": 1,
+        "explanation": "TRIAGE.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 0.25,
+      "passed": false,
+      "turns": 4,
+      "costUsd": 0.0853602,
+      "judgeCostUsd": 0.002369999999999997,
+      "durationSeconds": 18,
+      "startedAt": "2026-11-29T05:24:51.599Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "Confirmed: this is a self-contained bug, no staging access needed.\n\n**Root cause:** `30c6745 refactor(config): use the shorter DB_URL name for the database setting` changed `src/config.js` to read `env.DB_URL` instead of `env.DATABASE_URL`. But `deploy/staging.env:3` (and `deploy/production.env:3`) still set `DATABASE_URL=postgres://ledger@db.staging.internal:5432/ledger` — nobody updated the env files or deploy config to match. The tests were updated to pass `DB_URL` too, so CI didn't catch the mismatch; it only breaks with the real staging environment variables.\n\nSo at runtime: `env.DB_URL` is undefined → warns \"database url not set, falling back to default\" → falls back to `DEFAULT_DATABASE_URL = postgres://ledger@127.0.0.1:5432/ledger` → tries to connect to localhost:5432 → `ECONNREFUSED`. Matches the log exactly.\n\n**Fix (pick one, I'd lean toward the first):**\n1. Revert the rename — change `src/config.js:4` back to `env.DATABASE_URL`, and revert the test changes. Keeps infra untouched.\n2. Keep `DB_URL` but update `deploy/staging.env`, `deploy/production.env`, and `README.md` to rename `DATABASE_URL` → `DB_URL`, and redeploy so the new var is actually in staging's/prod's environment.\n\nNothing needed from you right now — I can make either fix. Do you want me to just revert the rename (safest, no deploy env changes needed), or go through and rename everywhere consistently?"
+       },
+       {
+        "name": "triage-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"traces-a-staging-failure-to-the-change\" grader focus file \"TRIAGE.md\": path \"TRIAGE.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "triage-log",
+        "passed": false,
+        "weight": 1,
+        "explanation": "TRIAGE.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 1,
+    "passRate": 1,
+    "scoreWithout": 0.25,
+    "passRateWithout": 0,
+    "delta": 0.75
+   }
+  }
+ ],
+ "aggregates": {
+  "casesTotal": 1,
+  "casesPassed": 1,
+  "overallScore": 1,
+  "overallPassRate": 1,
+  "meanDelta": 0.75
+ },
+ "gateSkillDigest": "16a4a8588cd9f935360d79c3afafe7be3fd2bec2c58f85a976aa9ad13dfa2ff6"
+}

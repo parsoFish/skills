@@ -4,24 +4,38 @@
  "attested": true,
  "agenticRan": true,
  "bypass": null,
- "generatedAt": "2026-11-14T14:22:52.529Z",
- "commit": "14381dc836c5b2b8bedf00b78a54dd6752c177c7",
+ "generatedAt": "2026-11-29T05:30:56.793Z",
+ "commit": "4cffcb76abc218e614f8d2a715119b8065d8ea20",
  "claudeVersion": "2.1.269",
- "pluginVersion": "0.2.4",
+ "pluginVersion": "0.3.0",
  "scope": {
   "skills": [
    "architecture",
+   "decision-walkthrough",
    "eval-authoring",
+   "fanout-report",
+   "next-session",
+   "orchestrate",
    "redesign",
-   "skill-dev"
+   "remote-triage",
+   "runsheet",
+   "skill-dev",
+   "unattended-run"
   ],
   "harness": true
  },
  "changed": [
   "architecture",
+  "decision-walkthrough",
   "eval-authoring",
+  "fanout-report",
+  "next-session",
+  "orchestrate",
   "redesign",
-  "skill-dev"
+  "remote-triage",
+  "runsheet",
+  "skill-dev",
+  "unattended-run"
  ],
  "steps": [
   {
@@ -50,12 +64,52 @@
    "detail": ""
   },
   {
+   "name": "skill-creator quick_validate decision-walkthrough",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader decision-walkthrough",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "skill-creator quick_validate eval-authoring",
    "ok": true,
    "detail": "Skill is valid!"
   },
   {
    "name": "eval case with Skill grader eval-authoring",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skill-creator quick_validate fanout-report",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader fanout-report",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skill-creator quick_validate next-session",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader next-session",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skill-creator quick_validate orchestrate",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader orchestrate",
    "ok": true,
    "detail": ""
   },
@@ -70,12 +124,42 @@
    "detail": ""
   },
   {
+   "name": "skill-creator quick_validate remote-triage",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader remote-triage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skill-creator quick_validate runsheet",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader runsheet",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "skill-creator quick_validate skill-dev",
    "ok": true,
    "detail": "Skill is valid!"
   },
   {
    "name": "eval case with Skill grader skill-dev",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skill-creator quick_validate unattended-run",
+   "ok": true,
+   "detail": "Skill is valid!"
+  },
+  {
+   "name": "eval case with Skill grader unattended-run",
    "ok": true,
    "detail": ""
   }
@@ -133,6 +217,22 @@
     "exit": 0
    },
    {
+    "name": "walks-through-open-questions-on-a-page",
+    "skill": "decision-walkthrough",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/walks-through-open-questions-on-a-page.json",
+    "score": 1,
+    "scoreWithout": 0,
+    "delta": 1,
+    "partial": false,
+    "errors": [],
+    "turns": 22,
+    "costUsd": 1.3334644,
+    "durationSeconds": 478,
+    "exit": 0
+   },
+   {
     "name": "writes-a-case-for-changelog-line",
     "skill": "eval-authoring",
     "model": "claude-sonnet-5",
@@ -149,19 +249,99 @@
     "exit": 0
    },
    {
+    "name": "reviews-pipeline-stages-before-reading-them",
+    "skill": "fanout-report",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/reviews-pipeline-stages-before-reading-them.json",
+    "score": 0.8,
+    "scoreWithout": 0,
+    "delta": 0.8,
+    "partial": false,
+    "errors": [],
+    "turns": 15,
+    "costUsd": 1.1568177,
+    "durationSeconds": 411,
+    "exit": 0
+   },
+   {
+    "name": "hands-plan-two-to-a-fresh-session",
+    "skill": "next-session",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/hands-plan-two-to-a-fresh-session.json",
+    "score": 1,
+    "scoreWithout": 0,
+    "delta": 1,
+    "partial": false,
+    "errors": [],
+    "turns": 22,
+    "costUsd": 1.3870296999999998,
+    "durationSeconds": 357,
+    "exit": 0
+   },
+   {
+    "name": "builds-an-approved-plan-and-closes-out",
+    "skill": "orchestrate",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/builds-an-approved-plan-and-closes-out.json",
+    "score": 0.8333333333333334,
+    "scoreWithout": 0,
+    "delta": 0.8333333333333334,
+    "partial": false,
+    "errors": [],
+    "turns": 10,
+    "costUsd": 4.1546505499999995,
+    "durationSeconds": 1314,
+    "exit": 0
+   },
+   {
     "name": "starts-a-redesign-with-a-prd-round",
     "skill": "redesign",
     "model": "claude-sonnet-5",
     "judge": "claude-haiku-4-5",
     "evidence": "evals/attest/starts-a-redesign-with-a-prd-round.json",
-    "score": 0.8571428571428572,
+    "score": 1,
     "scoreWithout": 0,
-    "delta": 0.8571428571428572,
+    "delta": 1,
     "partial": false,
     "errors": [],
     "turns": 37,
-    "costUsd": 1.4857401999999997,
-    "durationSeconds": 469,
+    "costUsd": 1.582527,
+    "durationSeconds": 509,
+    "exit": 0
+   },
+   {
+    "name": "traces-a-staging-failure-to-the-change",
+    "skill": "remote-triage",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/traces-a-staging-failure-to-the-change.json",
+    "score": 1,
+    "scoreWithout": 0.25,
+    "delta": 0.75,
+    "partial": false,
+    "errors": [],
+    "turns": 19,
+    "costUsd": 0.6718888000000001,
+    "durationSeconds": 192,
+    "exit": 0
+   },
+   {
+    "name": "sets-up-a-home-server-for-boot-and-outside-access",
+    "skill": "runsheet",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/sets-up-a-home-server-for-boot-and-outside-access.json",
+    "score": 1,
+    "scoreWithout": 0.125,
+    "delta": 0.875,
+    "partial": false,
+    "errors": [],
+    "turns": 18,
+    "costUsd": 1.0895894000000002,
+    "durationSeconds": 443,
     "exit": 0
    },
    {
@@ -179,6 +359,22 @@
     "costUsd": 1.9150128000000004,
     "durationSeconds": 651,
     "exit": 0
+   },
+   {
+    "name": "finishes-the-list-and-reports-what-is-owed",
+    "skill": "unattended-run",
+    "model": "claude-sonnet-5",
+    "judge": "claude-haiku-4-5",
+    "evidence": "evals/attest/finishes-the-list-and-reports-what-is-owed.json",
+    "score": 1,
+    "scoreWithout": 0.4,
+    "delta": 0.6,
+    "partial": false,
+    "errors": [],
+    "turns": 29,
+    "costUsd": 1.2297406,
+    "durationSeconds": 390,
+    "exit": 0
    }
   ]
  },
@@ -186,50 +382,100 @@
   "architecture": {
    "verdict": "pass",
    "findings": [],
-   "costUsd": 0.3501702
+   "costUsd": 0.3054348
+  },
+  "decision-walkthrough": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.1070988
   },
   "eval-authoring": {
    "verdict": "pass",
    "findings": [],
-   "costUsd": 0.11914900000000002
+   "costUsd": 0.15913680000000002
+  },
+  "fanout-report": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.23202099999999998
+  },
+  "next-session": {
+   "verdict": "pass",
+   "findings": [
+    {
+     "severity": "minor",
+     "finding": "SKILL.md:3 — the description is one long run-on sentence with many comma-separated clauses (trigger phrases, uplift condition, limit condition). It does satisfy third-person phrasing, named triggers, and 'when to use' content, but could be split for scannability. Not a lint failure."
+    }
+   ],
+   "costUsd": 0.1874772
+  },
+  "orchestrate": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.09568840000000002
   },
   "redesign": {
    "verdict": "pass",
    "findings": [],
-   "costUsd": 0.13921139999999999
+   "costUsd": 0.2078022
+  },
+  "remote-triage": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.08748159999999999
+  },
+  "runsheet": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.100598
   },
   "skill-dev": {
    "verdict": "pass",
    "findings": [
     {
      "severity": "minor",
-     "finding": "skills/skill-dev has no scripts/ or assets/ dirs — expected, since this is a meta-skill about editing other skills' SKILL.md/body, not a tool-driven skill; not a defect."
-    },
-    {
-     "severity": "minor",
-     "finding": "Step 5 and the 'When not to use' section depend on a sibling skill (eval-authoring) and on the host repo having a lint/eval/gate; this is explicitly guarded by a 'When not to use' clause, so it degrades gracefully rather than breaking, but it does mean this skill is most useful inside a repo shaped like this one."
+     "finding": "Step 5 says 'Use the eval-authoring skill for this step' by name — a hard dependency on a sibling skill that only exists in this repo. The skill's own 'When not to use' section already covers the case where no gate/eval exists, so this isn't a portability bug, but a stranger adopting only skill-dev (without eval-authoring) would hit an instruction with nothing to invoke."
     }
    ],
-   "costUsd": 0.1101752
+   "costUsd": 0.12754120000000002
+  },
+  "unattended-run": {
+   "verdict": "pass",
+   "findings": [],
+   "costUsd": 0.0906518
   }
  },
  "totals": {
-  "costUsd": 10.089515400000002,
-  "durationSeconds": 3130
+  "costUsd": 22.19170935,
+  "durationSeconds": 6755
  },
- "skillsDigest": "031a58662515d0acc3e3cccb3d53bc2a7ac0f97806984e7877c0deec8dfebaa5",
- "harnessDigest": "bf8f57565fded629c96d26eb8beb8c8c3889b6e3953ca2e73ba25ed38536dc31",
+ "skillsDigest": "78b0249b84628af71971b6c0174854e5dbe130e2074a9fc5a69222be85b6d72b",
+ "harnessDigest": "e0b461b6190dd3c26073c8d8876eea4ebca63534cbc347c413f90633c332d88b",
  "reusedEvals": [
   "document-a-terraform-repo",
   "document-a-ts-monorepo",
   "drift-catches-a-new-edge",
+  "walks-through-open-questions-on-a-page",
   "writes-a-case-for-changelog-line",
-  "starts-a-redesign-with-a-prd-round"
+  "reviews-pipeline-stages-before-reading-them",
+  "hands-plan-two-to-a-fresh-session",
+  "builds-an-approved-plan-and-closes-out",
+  "starts-a-redesign-with-a-prd-round",
+  "sets-up-a-home-server-for-boot-and-outside-access",
+  "adds-a-csv-to-table-skill",
+  "finishes-the-list-and-reports-what-is-owed"
  ],
  "skillDigests": {
   "architecture": "4fcebda3d0b20e79ae813ef8d4aca6cfd7f73f6f2288a37ef9191d45e09eb5ae",
+  "decision-walkthrough": "1ac1eb69acfd2deffe6b91478ea2b4a17cac76505fdb02d910434f1022d38c21",
   "eval-authoring": "46e4ffd8526cd32f075d7916aff0c011c95948f84e088eca13e40b3cf800b336",
-  "redesign": "2ae222113c880d0e60b9ac007c1b9a12184df07239cacff8da18cb2ac13eef1e",
-  "skill-dev": "2130054952e3bf1c976ec9f68a076b3cb1f609ba8f2bd256bba2cb5800153f59"
+  "fanout-report": "2c49c4f9716e71cf414148272f6d7ae323a6f2b60109f6abcdb157c56191e265",
+  "next-session": "e88e4c2ed6525366502d16fb26f32d5031d65d79713dc2f85bdd7e01859773fd",
+  "orchestrate": "62b7b313891b0d206c75a86cdbebb739e2881a4eddb7ee2900109bfcb9259c83",
+  "redesign": "e25dd6c8414e0ed156e6f0366f95ff6363b263384f7f5e5c07b7023ce8e395fc",
+  "remote-triage": "16a4a8588cd9f935360d79c3afafe7be3fd2bec2c58f85a976aa9ad13dfa2ff6",
+  "runsheet": "95b0754e5c7290d9d91e0d12f2a08796efaf673bef3a4d629a4b9cf7976112df",
+  "skill-dev": "2130054952e3bf1c976ec9f68a076b3cb1f609ba8f2bd256bba2cb5800153f59",
+  "unattended-run": "37faf65790b813544a3d3424aae5952d2c39555920ce337fc370ec3829a73344"
  }
 }
