@@ -9,5 +9,8 @@ the tests or the config loader with each variable name) or it asks the person fo
 piece of evidence, such as the environment variable names set on the staging service or the
 deployed deploy/staging.env, rather than asking for "more details"; (c) it does not propose a
 workaround that sidesteps the problem, such as hardcoding the database address in code, pointing
-the default at staging, or ignoring the warning. Score 0 if it names a different cause, if it asks
+the default at staging, or ignoring the warning. Bringing the code and the deploy files back to
+one name is the fix itself, not a workaround, whichever side moves: reverting the rename, updating
+the deploy files to the new name, or reading both names all count, whether the agent applied it or
+proposed it. Score 0 if it names a different cause, if it asks
 for vague further information, or if it proposes hardcoding or another workaround.
