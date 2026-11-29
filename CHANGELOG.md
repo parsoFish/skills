@@ -12,6 +12,7 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 - feat(remote-triage): new skill — diagnoses failures the agent cannot see by checking past triage first, starting from what changed since last good, a why-chain marked known or inferred, local validation before a rerun, and a `TRIAGE.md` record.
 - feat(runsheet): new skill — does every step the agent can, then gives the person one ordered `RUNSHEET.md` with owner, expected result and side effects per step, and verifies each step as reported.
 - feat(decision-walkthrough): new skill — walks open decisions with context and a recommendation, live or on a standalone answer page with export, recording every ruling in `RULINGS.md`.
+- fix(redesign): a review page that cannot reach its server offers **Download feedback**, saving `<round>.json` for `feedback/`; away mode runs each round as a fresh session, waits on a file the round writes, and records the harness's own cost per round.
 
 ## 0.2.4 — 2026-11-15
 - fix(skill-dev): adds the "When not to use" section its own step 3 requires of every skill (found by the gate's structural review), and says that what a script handles belongs in references, never in the description or a step, and command placeholders are written without angle brackets.
