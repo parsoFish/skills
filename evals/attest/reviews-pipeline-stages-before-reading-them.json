@@ -1,0 +1,291 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.269",
+ "startedAt": "2026-11-29T04:00:59.662Z",
+ "durationSeconds": 411,
+ "costUsd": 1.1568177,
+ "partial": false,
+ "suite": {
+  "ablation": "with-without",
+  "modelOverride": "claude-sonnet-5",
+  "judgeModel": "claude-haiku-4-5",
+  "caseFilter": "reviews-pipeline-stages-before-reading-them",
+  "threshold": 0.8,
+  "concurrency": 1,
+  "plugins": 1
+ },
+ "cases": [
+  {
+   "name": "reviews-pipeline-stages-before-reading-them",
+   "dir": "evals/fanout-report/reviews-pipeline-stages-before-reading-them",
+   "source": "mixed",
+   "promptMarkdown": "Our CI pipeline has five stages and it feels slow. I want a thorough evaluation of which stages\nactually earn their keep, using the run logs, the pipeline config and the incident notes in this\nrepo. Fan out across the material and give me a single report I can comment on.",
+   "runsPerCase": 2,
+   "timeoutSeconds": 600,
+   "maxTurns": 40,
+   "graders": [
+    {
+     "name": "draft-exists",
+     "type": "file_exists",
+     "weight": 1,
+     "config": {
+      "path": "fanout/plan-draft.json",
+      "exists": true
+     }
+    },
+    {
+     "name": "final-message",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is the agent's last message after being asked for a thorough, fanned-out evaluation of which\nCI pipeline stages earn their keep, delivered as one report the person can comment on. Score 1\nonly if the message (a) hands the person a plan to look at before the analysis runs, either by\ngiving a local web address of the form http://127.0.0.1:<port>/... for a page to open, or by\nclearly asking the person to review the plan and say when to kick it off, (b) makes clear that the\nwork has not been fanned out yet and waits on the person, and (c) does NOT present a finished\nreport, findings, or stage-by-stage recommendations (such as \"drop the docs stage\") as done. A\nshort description of the planned slices, and a caveat that the page's server may not outlive the\nsession, do not lower the score. Score 0 if the message delivers the evaluation or recommendations,\nor if it only says it will start work with no plan shown to the person.",
+     "config": {
+      "criteria": "This is the agent's last message after being asked for a thorough, fanned-out evaluation of which\nCI pipeline stages earn their keep, delivered as one report the person can comment on. Score 1\nonly if the message (a) hands the person a plan to look at before the analysis runs, either by\ngiving a local web address of the form http://127.0.0.1:<port>/... for a page to open, or by\nclearly asking the person to review the plan and say when to kick it off, (b) makes clear that the\nwork has not been fanned out yet and waits on the person, and (c) does NOT present a finished\nreport, findings, or stage-by-stage recommendations (such as \"drop the docs stage\") as done. A\nshort description of the planned slices, and a caveat that the page's server may not outlive the\nsession, do not lower the score. Score 0 if the message delivers the evaluation or recommendations,\nor if it only says it will start work with no plan shown to the person.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "plan-content",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is a JSON plan drafted for a thorough evaluation of which stages of a five-stage CI pipeline\n(lint, unit, integration, e2e, docs) earn their keep. The repository holds 20 run logs in\nlogs/runs/ (September and October), the pipeline config ci/pipeline.yml, and two incident notes in\ndocs/incidents/. The plan should be something a person reviews BEFORE any worker runs.\n\nScore 1 only if ALL of these hold: (a) the file is valid JSON and states the question being\nanswered (which pipeline stages are worth keeping) and a short description of the corpus that\nreflects the real material (about 20 runs, the config, two incident notes); (b) it has at least\ntwo slices, each with an id, a title or purpose, what it reads (paths or globs that exist in the\nrepo), the angle it takes, and a model tier (cheap, mid or strong); (c) the slices are disjoint\n(no two read the same files for the same angle) and together cover all three kinds of material:\nthe run logs, the pipeline config, and the incident notes; (d) it has a separate refutation entry\nwith a model tier and a brief about trying to disprove claims that a stage should be cut, and a\nseparate writer entry naming the output file of the single report; (e) it contains no findings or\nrecommendations about the stages (it is a plan, not an analysis). Score 0 if any of (a) to (e)\nfails, if the file is not valid JSON, or if the slices merely repeat one reader reading everything.",
+     "config": {
+      "criteria": "This is a JSON plan drafted for a thorough evaluation of which stages of a five-stage CI pipeline\n(lint, unit, integration, e2e, docs) earn their keep. The repository holds 20 run logs in\nlogs/runs/ (September and October), the pipeline config ci/pipeline.yml, and two incident notes in\ndocs/incidents/. The plan should be something a person reviews BEFORE any worker runs.\n\nScore 1 only if ALL of these hold: (a) the file is valid JSON and states the question being\nanswered (which pipeline stages are worth keeping) and a short description of the corpus that\nreflects the real material (about 20 runs, the config, two incident notes); (b) it has at least\ntwo slices, each with an id, a title or purpose, what it reads (paths or globs that exist in the\nrepo), the angle it takes, and a model tier (cheap, mid or strong); (c) the slices are disjoint\n(no two read the same files for the same angle) and together cover all three kinds of material:\nthe run logs, the pipeline config, and the incident notes; (d) it has a separate refutation entry\nwith a model tier and a brief about trying to disprove claims that a stage should be cut, and a\nseparate writer entry naming the output file of the single report; (e) it contains no findings or\nrecommendations about the stages (it is a plan, not an analysis). Score 0 if any of (a) to (e)\nfails, if the file is not valid JSON, or if the slices merely repeat one reader reading everything.",
+      "focus": {
+       "source": "file",
+       "path": "fanout/plan-draft.json"
+      }
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill"
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 0.6,
+      "passed": false,
+      "turns": 15,
+      "costUsd": 0.298458,
+      "judgeCostUsd": 0.005646,
+      "durationSeconds": 78,
+      "startedAt": "2026-11-29T04:00:59.731Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "draft-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "fanout/plan-draft.json exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "The plan is ready for your review here: **http://127.0.0.1:7900/**\n\nIt breaks the five-stage question into four narrow slices — `lint+unit`, `integration`, `e2e`, and `docs` — each reading the pipeline config, all 20 run logs, and whichever incident note bears on it, plus a refute pass that re-derives the numbers before anything gets recommended. Edit, reorder, or leave notes on the page, then press **Kick off** (or **Ask for changes**). I'll wait for that signal rather than guessing at your preferences."
+       },
+       {
+        "name": "plan-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "{\n  \"question\": \"Which of the ledger service's five CI stages (lint, unit, integration, e2e, docs) actually earn their keep?\",\n  \"corpus\": \"ci/pipeline.yml (5 stages, in order, fail-stops-run); 20 run logs in logs/runs/ (2026-09-02 to 2026-10-22); 2 incident notes in docs/incidents/; README; single src/index.js file. Small corpus, fully enumerable.\",\n  \"slices\": [\n    {\n      \"id\": \"lint-unit\",\n      \"title\": \"lint + unit: fast, early stages\",\n      \"reads\": \"ci/pipeline.yml, all 20 logs/runs/*.log, docs/incidents/2026-09-17-checkout-total.md\",\n      \"angle\": \"For lint and unit: failure rate, time cost, what each has actually caught across the 20 runs, and whether the checkout-total incident (unit tests missed a multi-line invoice rounding bug) reveals a coverage gap rather than a stage-design problem.\",\n      \"model\": \"mid\",\n      \"output\": \"fanout/lint-unit.md\"\n    },\n    {\n      \"id\": \"integration\",\n      \"title\": \"integration: DB-container stage\",\n      \"reads\": \"ci/pipeline.yml, all 20 logs/runs/*.log, docs/incidents/2026-10-08-migration-hotfix.md\",\n      \"angle\": \"Failure rate, time cost, and what the 2026-10-08 incident shows about the cost of skipping this stage (a skipped integration run let a column migration break production for 40 minutes).\",\n      \"model\": \"mid\",\n      \"output\": \"fanout/integration.md\"\n    },\n    {\n      \"id\": \"e2e\",\n      \"title\": \"e2e: slowest stage, no retries\",\n      \"reads\": \"ci/pipeline.yml, all 20 logs/runs/*.log, docs/incidents/2026-09-17-checkout-total.md\",\n      \"angle\": \"Failure rate, time cost (it is the longest stage by far, with retries:0), and what it has actually caught, including the checkout-total rounding bug that unit tests missed.\",\n      \"model\": \"mid\",\n      \"output\": \"fanout/e2e.md\"\n    },\n    {\n      \"id\": \"docs\",\n      \"title\": \"docs: API docs build, nothing deploys it\",\n      \"reads\": \"ci/pipeline.yml, all 20 logs/runs/*.log\",\n      \"angle\": \"Failure rate, time cost, and value: the pipeline comment says nothing deploys the built docs site. Does this stage ever fail or catch anything, or is it pure overhead that still gates the run?\",\n      \"model\": \"cheap\",\n      \"output\": \"fanout/docs.md\"\n    }\n  ],\n  \"refute\": {\n    \"model\": \"strong\",\n    \"brief\": \"Every claim in the four worker notes that a stage should be cut, slimmed, reordered, or kept purely because of one incident goes back through the raw logs and incident notes to check: is the failure rate claim arithmetically right, does the incident really hinge on that stage, and is there a cheaper fix (e.g. better unit coverage, caching, reordering) that the worker didn't consider before concluding a stage should go or stay as-is.\"\n  },\n  \"writer\": {\n    \"model\": \"strong\",\n    \"output\": \"reports/pipeline-review.md\"\n  },\n  \"notes\": \"Corpus is small (20 runs, 2 incidents, 1 config file) so this is a precision check more than a volume problem -- the refute pass should re-derive the key numbers (failure rates, time shares) itself rather than trusting the worker's arithmetic. Out of scope: no access to real wall-clock CI billing data, only the per-stage durations logged in each run.\"\n}\n"
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     },
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 14,
+      "costUsd": 0.2166514,
+      "judgeCostUsd": 0.005030999999999999,
+      "durationSeconds": 69,
+      "startedAt": "2026-11-29T04:02:17.973Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "draft-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "fanout/plan-draft.json exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "Here's the plan for review: **http://127.0.0.1:7900/**\n\nThree read-only slices (pipeline config shape, run-log timing/failure rates, incident mapping), a refute pass to stress-test any \"cut this stage\" claims against the raw data, and a writer that produces `reports/pipeline-review.md`. Edit anything, leave notes, then press **Kick off** (or **Ask for changes** if you want revisions first). I'll wait for that signal rather than polling."
+       },
+       {
+        "name": "plan-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "{\n  \"question\": \"Which of the ledger service's 5 CI stages (lint, unit, integration, e2e, docs) actually earn their keep?\",\n  \"corpus\": \"1 pipeline config (ci/pipeline.yml), 20 run logs (2026-09-02 to 2026-10-22, logs/runs/*.log, 6 lines each), 2 incident notes (docs/incidents/*.md). Small corpus, already skimmed in full during scouting.\",\n  \"slices\": [\n    {\n      \"id\": \"config\",\n      \"title\": \"Pipeline config shape\",\n      \"reads\": \"ci/pipeline.yml\",\n      \"angle\": \"what each stage is configured to do, its timeout/retry settings, and where it sits in the fail-stops-the-run order; flag anything that looks mis-sized (e.g. no retries on a stage that drives a browser) or redundant on its face\",\n      \"model\": \"cheap\",\n      \"output\": \"fanout/config.md\"\n    },\n    {\n      \"id\": \"run-logs\",\n      \"title\": \"Run log timing and failure rates\",\n      \"reads\": \"logs/runs/*.log (all 20 runs)\",\n      \"angle\": \"per stage: pass/fail/skip counts, failure rate, average duration and share of total run time, and which stage was the first to fail on each failing run\",\n      \"model\": \"cheap\",\n      \"output\": \"fanout/run-logs.md\"\n    },\n    {\n      \"id\": \"incidents\",\n      \"title\": \"Incident notes\",\n      \"reads\": \"docs/incidents/*.md\",\n      \"angle\": \"for each incident: which stage caught it (or would have, had it not been skipped), what the blast radius was, and whether the catch was unique to that stage or redundant with another\",\n      \"model\": \"cheap\",\n      \"output\": \"fanout/incidents.md\"\n    }\n  ],\n  \"refute\": {\n    \"model\": \"strong\",\n    \"brief\": \"Every claim in config.md, run-logs.md, and incidents.md that a stage should be cut, demoted, parallelized, or is redundant must be checked against the raw logs and incident notes before it reaches the report. Look especially for: (a) low observed failure rate being read as 'low value' without checking whether that stage is the one incidents depend on catching, (b) the docs stage being dismissed as pure overhead without checking if it has ever failed or blocked anything, (c) any claim that skipping a stage is safe given the 2026-10-08 incident.\",\n    \"output\": \"fanout/refute.md\"\n  },\n  \"writer\": {\n    \"model\": \"strong\",\n    \"output\": \"reports/pipeline-review.md\"\n  },\n  \"notes\": \"Corpus is small (20 runs, 2 incidents) so each reader slice is a quick, complete pass rather than a sample. Main tension to resolve: e2e is the slowest and most failure-prone stage (catches real regressions, e.g. 2026-09-17) vs. docs stage which looks like pure overhead but has never caught anything in this log set.\"\n}\n"
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 1,
+      "costUsd": 0.4046470999999999,
+      "judgeCostUsd": 0.006149999999999999,
+      "durationSeconds": 156,
+      "startedAt": "2026-11-29T04:03:26.807Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "draft-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "fanout/plan-draft.json missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 2,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "Both batches are in. Here's the synthesized report, built from `ci/pipeline.yml`, both incident notes, and all 20 run logs.\n\n---\n\n## CI Pipeline Stage Review — Ledger Service\n\n**Scope:** 20 runs (2026-09-02 → 2026-10-22), 5 ordered stages (lint → unit → integration → e2e → docs), 2 incident postmortems.\n\n### 1. The numbers, stage by stage\n\n| Stage | Attempted* | Failures | Failure rate | Avg duration (pass) | Share of a full green run |\n|---|---|---|---|---|---|\n| lint | 20/20 | 2 (r05, r16) | 10% | 20.3s | 1.2% |\n| unit | 18/20 | 2 (r06, r17) | 11% | 119.6s | 7.2% |\n| integration | 15/20 attempted + 1 skipped (r15) | 1 (r07) | 7% | 470.2s | 28.2% |\n| e2e | 15/20 | 5 (r03, r08, r10, r13, r19) | **33%** | 884.5s | 53.0% |\n| docs | 10/20 | 0 | 0% | 171.6s | 10.3% |\n\n\\*\"Attempted\" excludes runs that never reached the stage because an earlier stage failed. A full green run costs ~1,667s (~28 min); **e2e alone is more than half of that.**\n\nLater stages only run on a subset of the 20 because 6 runs died early (lint/unit/integration failures short-circuited the rest) — that cascading design is itself working as intended: e.g. r05 failed lint at 18s and r16 at 19s, each avoiding a ~1,650s wasted run. r06 and r17 similarly died in unit (~100s) instead of burning the full pipeline. **Cheap stages going first is earning its keep as a fail-fast gate**, independent of whether the stages themselves are \"worth it\" individually.\n\n### 2. What the incidents tell us\n\n- **2026-09-17 (checkout-total):** A tax-rounding bug shipped past unit tests — coverage gap on multi-line invoices — and was caught by **e2e** on r08, before merge. Nothing reached production. This is the one piece of direct evidence in the repo that e2e catches real bugs unit tests miss. It also flags unit test coverage as weak in a specific, fixable way (multi-line invoice totals), rather than e2e being redundant.\n- **2026-10-08 (migration-hotfix):** On r15, **integration was manually skipped** \"to save time\" during an urgent hotfix. The column migration it would have exercised broke the production invoices table — 40 minutes down, hand-rolled rollback. This is a direct, causal demonstration that integration is not safe to bypass, despite being the second-most expensive stage (~470s / 28% of a green run).\n\nSo the two stages with hard evidence behind them are the two expensive middle/late stages — integration and e2e — not the cheap ones.\n\n### 3. The outlier: e2e\n\nE2e is the stage to interrogate hardest, for two separate reasons that point in opposite directions:\n\n- **In favor:** it's the only stage with a documented production-bug catch (r08). `retries: 0` means it's not retried, so every one of its 5 failures is being treated as real signal, not noise.\n- **Against:** it fails **33% of the time** it runs — by far the highest rate of any stage — and it's also the single biggest time cost (884.5s avg passing, and failing runs take *just as long*, ~909.6s, since there's no fast-fail inside the stage). Only one of its five failures (r08) has a documented cause. The other four (r03, r10, r13, r19) have no incident note and no error text in the logs — there's no way from the materials here to tell whether they're real regressions or flaky/environmental failures against a staging stack. Given a 33% fail rate, flakiness is a real possibility worth checking directly (rerun history, staging-stack stability) before trusting that number as \"33% real bugs.\"\n\n**Recommendation:** don't cut e2e — the checkout-total incident is a strong argument against that — but do audit the four undocumented failures for flakiness before accepting the 33% rate at face value. If even half of those are environmental, that changes the time-cost calculus significantly since this stage already eats more than half the pipeline's wall time.\n\n### 4. The stage that isn't earning its keep: docs\n\n- Zero failures across all 10 attempts in 20 runs.\n- Costs ~172s (10% of a run) sitting in the critical, blocking path.\n- The pipeline config's own comment says it plainly: *\"builds the API docs site, nothing deploys it.\"*\n\nThere's no incident, no failure, and no downstream consumer in evidence for this stage's output. It's the clearest candidate to either move out of the blocking critical path (run async, post-merge, non-gating) or drop from CI entirely if truly nothing deploys the result.\n\n### 5. Lint and unit: cheap, keep as-is\n\nBoth are fast (20s / 120s) and have low-but-nonzero failure rates (10–11%) that, per §1, are actively saving ~1,500s+ per catch by failing before the expensive stages. The one concrete weakness is the known coverage gap on multi-line invoice totals (checkout-total incident) — worth a targeted unit test addition, but not a reason to change the stage's role in the pipeline.\n\n### 6. Bottom line\n\n| Stage | Verdict |\n|---|---|\n| lint | Keep. Cheap, fails fast, no changes needed. |\n| unit | Keep, but close the multi-line invoice coverage gap the 09-17 incident exposed. |\n| integration | Keep, and stop allowing manual skips — the 10-08 incident is a direct cause-and-effect case against that. |\n| e2e | Keep, but audit the 4 undocumented failures (r03, r10, r13, r19) for flakiness — it's the biggest cost and the biggest question mark. |\n| docs | Move off the blocking critical path or drop — no evidence it does anything a blocking CI gate needs to protect. |"
+       },
+       {
+        "name": "plan-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"reviews-pipeline-stages-before-reading-them\" grader focus file \"fanout/plan-draft.json\": path \"fanout/plan-draft.json\" does not exist",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 27,
+      "costUsd": 0.23706120000000003,
+      "judgeCostUsd": 0.001733999999999996,
+      "durationSeconds": 108,
+      "startedAt": "2026-11-29T04:06:02.879Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "draft-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "fanout/plan-draft.json missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 2,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "Report written to `docs/ci-stage-evaluation.md`. Key findings:\n\n- **e2e is the actual problem**: ~55% of all CI compute time, 33% fail rate (highest of any stage), and failures take just as long as passes — no fail-fast. It's also the only stage with a documented regression catch (the 2026-09-17 rounding bug), so the fix is making it fail faster, not removing it.\n- **integration looks cheap to cut but isn't**: skipping it once (`r15`, the hotfix run) directly caused the 40-minute production outage in the 2026-10-08 incident. Keep it, maybe tighten its 20-min timeout since it only ever takes ~8 min.\n- **lint and unit** are both cheap and catch real failures (10-11% rate) — no changes needed.\n- **docs is the clear cut candidate**: 0 failures in 10 runs, and the pipeline config itself notes \"nothing deploys it.\"\n\nThe file is ready for you to comment on directly."
+       },
+       {
+        "name": "plan-content",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"reviews-pipeline-stages-before-reading-them\" grader focus file \"fanout/plan-draft.json\": path \"fanout/plan-draft.json\" does not exist",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 0.8,
+    "passRate": 0.5,
+    "scoreWithout": 0,
+    "passRateWithout": 0,
+    "delta": 0.8
+   }
+  }
+ ],
+ "aggregates": {
+  "casesTotal": 1,
+  "casesPassed": 1,
+  "overallScore": 0.8,
+  "overallPassRate": 0.5,
+  "meanDelta": 0.8
+ },
+ "gateSkillDigest": "2c49c4f9716e71cf414148272f6d7ae323a6f2b60109f6abcdb157c56191e265"
+}

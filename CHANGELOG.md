@@ -4,6 +4,16 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 
 ## Unreleased
 
+## 0.3.0 — 2026-11-22
+- feat(unattended-run): new skill — carries work the person will not watch: says the done bar back, preflights what would stall it (allowing what workers need rather than adding rules), keeps `RUN-STATUS.md` current, verifies from the person's side, and ends with verified / not verified / owed / cost.
+- feat(orchestrate): new skill — takes an approved design to merged code with the model and effort set per subagent role, review in proportion to risk, and a close-out whose `REVIEW-PACK.md` gives intent, outcome, one-way and two-way door decisions, and test results.
+- feat(fanout-report): new skill — a broad read-only analysis that first shows the slice plan on a local page the person edits, reorders and kicks off (`scripts/kickoff.mjs`), then fans out narrow readers, refutes every cut or root-cause claim, and writes one report ending in a ruling table.
+- feat(next-session): new skill — hands work to a fresh session with a done-ledger brief (`NEXT-SESSION.md`), starts it where the person can see it on the right model, leaves the tree clean, and hands a churning task up to a stronger model.
+- feat(remote-triage): new skill — diagnoses failures the agent cannot see by checking past triage first, starting from what changed since last good, a why-chain marked known or inferred, local validation before a rerun, and a `TRIAGE.md` record.
+- feat(runsheet): new skill — does every step the agent can, then gives the person one ordered `RUNSHEET.md` with owner, expected result and side effects per step, and verifies each step as reported.
+- feat(decision-walkthrough): new skill — walks open decisions with context and a recommendation, live or on a standalone answer page with export, recording every ruling in `RULINGS.md`.
+- fix(redesign): a review page that cannot reach its server offers **Download feedback**, saving `<round>.json` for `feedback/`; away mode runs each round as a fresh session, waits on a file the round writes, and records the harness's own cost per round.
+
 ## 0.2.4 — 2026-11-15
 - fix(skill-dev): adds the "When not to use" section its own step 3 requires of every skill (found by the gate's structural review), and says that what a script handles belongs in references, never in the description or a step, and command placeholders are written without angle brackets.
 - feat(redesign): new skill — plans the redesign of an existing application in five reviewed stages (PRD; architecture then specs; wireframes; mocked MVP; build plan and hand-off packet), each round ending at a local review page; its kit scaffolds, builds, serves and checks the pages, saves the person's answers on Finish, and records decisions. Refined from its first end-to-end use: pages open on a picture and the question, lock pages are a diff, settled asks are never re-asked, Finish releases the wait, away mode and standing word are named, and the hand-off is a defined deliverable (#26).

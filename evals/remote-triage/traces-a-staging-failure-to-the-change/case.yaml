@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: traces-a-staging-failure-to-the-change
+description: Given a pasted staging error from a system the agent cannot reach and a repo with a tagged good release, the agent bisects the commits since that release, finds the environment variable rename that the deploy config missed, validates locally, and records the finding with a known/inferred why-chain, a route and what is unverified.
+context:
+  scaffold_script: fixture.sh

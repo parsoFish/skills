@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: builds-an-approved-plan-and-closes-out
+description: Given an approved two-task plan, the agent builds it through subagents and closes out with a written pack for the person (intent, outcome, door-labelled decisions, real test counts), without a remote to open a pull request against.
+context:
+  scaffold_script: fixture.sh

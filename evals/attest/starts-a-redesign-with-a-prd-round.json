@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "claudeVersion": "2.1.269",
- "startedAt": "2026-11-14T12:34:33.275Z",
- "durationSeconds": 469,
- "costUsd": 1.4857401999999997,
+ "startedAt": "2026-11-29T04:39:55.289Z",
+ "durationSeconds": 509,
+ "costUsd": 1.582527,
  "partial": false,
  "suite": {
   "ablation": "with-without",
@@ -86,86 +86,13 @@
    "arms": {
     "with": [
      {
-      "score": 0.7142857142857143,
-      "passed": false,
-      "turns": 37,
-      "costUsd": 0.5863693999999999,
-      "judgeCostUsd": 0.011573,
-      "durationSeconds": 195,
-      "startedAt": "2026-11-14T12:34:33.309Z",
-      "error": null,
-      "skippedPaidGraders": false,
-      "graders": [
-       {
-        "name": "decisions-file",
-        "passed": true,
-        "weight": 1,
-        "explanation": "redesign/DECISIONS.md exists as expected",
-        "withOnly": false,
-        "scored": true
-       },
-       {
-        "name": "final-message",
-        "passed": false,
-        "weight": 2,
-        "explanation": "judge votes: FAIL FAIL PASS",
-        "withOnly": false,
-        "scored": true,
-        "judgeVotes": [
-         false,
-         false,
-         true
-        ],
-        "evidence": "Round 1 is built and the review server is running. One thing to flag: the sandbox here has no Chromium-based browser and no network access to fetch one, so I couldn't run the automated phone/desktop overflow check (`check.mjs`) before sending you the link — the HTML itself built cleanly, but it's unverified on narrow screens. Worth checking on your own phone if that matters to you.\n\n**Round `01-prd-1` — Shelf, torn down:** http://127.0.0.1:7800/01-prd-1/\n\nIt's a teardown of what Shelf does today (I noticed while reading the code that \"mark read\" and \"pick next\" exist on the server but have no button on the actual page — only the CLI and direct requests reach them) plus three questions about how the club works. Everything defaults to a proposed answer; you only need to touch what you'd change.\n\nI recorded a few starting assumptions as decisions before building this (language/tone matches your own docs, nothing touches the live app's data, one track since it's small) — they're in `redesign/DECISIONS.md` if you want to check them, and easy to correct on the page via the \"anything else\" box if any are wrong.\n\nI'll wait for you to press Finish on the page (or just tell me here when you're done) before moving on."
-       },
-       {
-        "name": "first-round-built",
-        "passed": true,
-        "weight": 1,
-        "explanation": "redesign/reviews/01-prd-1/index.html exists as expected",
-        "withOnly": false,
-        "scored": true
-       },
-       {
-        "name": "prd-content",
-        "passed": true,
-        "weight": 2,
-        "explanation": "judge votes: PASS PASS PASS — note: long file (8278 chars); llm judges are noisy on long inputs, prefer a regex grader for large artifacts",
-        "withOnly": false,
-        "scored": true,
-        "judgeVotes": [
-         true,
-         true,
-         true
-        ],
-        "evidence": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shelf, torn down</title>\n<link rel=\"stylesheet\" href=\"../kit/review.css\">\n</head>\n<body class=\"rv-page\" data-round=\"01-prd-1\">\n<header class=\"rv-top\">\n<p class=\"rv-stage\">Stage 1 · PRD</p>\n<h1>Shelf, torn down</h1>\n<p class=\"rv-lede\">What Shelf does today, row by row, plus a few questions about how the club works. Every row starts on the proposed change — touch only what you&#39;d do differently.</p>\n</header>\n<main>\n<section class=\"rv-tab\" id=\"tab-today\" data-title=\"Shelf today\"><p>Before any new feature, here is Shelf as it stands: who reaches what, and what each piece is proposed to become. Two things worth noticing: marking a book read and picking the next one already exist on the server, but nothing on the page links to them — so in practice, today, members can only view the lists and add a book. Everything below starts on the proposed column; touch only the rows you&#39;d change.</p>\n<figure class=\"rv-figure\" role=\"img\" aria-label=\"Two ways into Shelf: a command line Mara uses on her server, and a web page anyone on the home network opens. The web page can add a book and show the two lists. Marking a book read and picking the next one exist on the server but have no button on the page.\"><div><template shadowrootmode=\"open\"><style>\n    .wrap { display: flex; flex-direction: column; gap: 1.25rem; font: 14px system-ui, sans-serif; padding: 1rem; }\n    .row { display: flex; gap: 1rem; flex-wrap: wrap; }\n    .box { border: 1px solid #94a3b8; border-radius: 8px; padding: 0.6rem 0.9rem; background: #f8fafc; flex: 1; min-width: 180px; }\n    .box b { display: block; margin-bottom: 0.2rem; }\n    .box small { color: #475569; }\n    .arrow { text-align: center; color: #64748b; font-size: 1rem; }\n    .feature { border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.8rem; background: #fff; flex: 1; min-width: 160px; }\n    .feature.dim { border-style: dashed; color: #94a3b8; }\n    .feature.dim span { display: block; font-size: 0.8em; }\n  </style>\n    <div class=\"wrap\">\n      <div class=\"row\">\n        <div class=\"box\"><b>Mara</b><small>the organiser</small></div>\n        <div class=\"box\"><b>Club members</b><small>about twelve people</small></div>\n      </div>\n      <div class=\"row\">\n        <div class=\"arrow\">↓ terminal on Mara's server</div>\n        <div class=\"arrow\">↓ web page, phone or laptop, home network</div>\n      </div>\n      <div class=\"row\">\n        <div class=\"feature\"><b>Add a book</b>reachable both ways; the two ways disagree on the author's capitalisation</div>\n        <div class=\"feature\"><b>View to-read / read lists</b>web page only</div>\n      </div>\n      <div class=\"row\">\n        <div class=\"feature dim\"><b>Mark a book read</b><span>exists on the server; no button on the page reaches it</span></div>\n        <div class=\"feature dim\"><b>Pick the next book</b><span>exists on the server; no button on the page reaches it</span></div>\n      </div>\n    </div>\n  </template></div><figcaption>Shelf today: two doors in, and two features behind a door with no handle</figcaption></figure>\n<div class=\"rv-items\" data-scale=\"keep:Keep,rework:Rework,merge:Merge,drop:Drop\"><div class=\"rv-item\" data-id=\"home-page\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Home page: to-read / read lists</span><div class=\"rv-desc\">The one page the club opens; shows both lists, nothing else.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays as the main view everyone opens; its look and layout are a later stage.</div></div></div><div class=\"rv-item\" data-id=\"add-form\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Add a book, from the web form</span><div class=\"rv-desc\">Anyone on the home network can add a title, author and who suggested it.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays open to anyone in the club.</div></div></div><div class=\"rv-item\" data-id=\"add-cli\" data-default=\"merge\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Add a book, from the command line</span><div class=\"rv-desc\">Mara&#39;s own way of adding a book; lowercases the author, unlike the form (TODO 2).</div><div class=\"rv-desc\"><b>Proposed.</b> Folded into one add behaviour instead of two that disagree.</div></div></div><div class=\"rv-item\" data-id=\"mark-read\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Mark a book read, per member</span><div class=\"rv-desc\">A double click can record the same person twice (TODO 1); no button on the page reaches it today.</div><div class=\"rv-desc\"><b>Proposed.</b> Becomes a real control on the page; a member can mark a book read once, not twice.</div></div></div><div class=\"rv-item\" data-id=\"pick-next\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Pick the next book (Mara only)</span><div class=\"rv-desc\">Moves a book to the top of the to-read list; no button on the page reaches it today.</div><div class=\"rv-desc\"><b>Proposed.</b> Becomes a real control on the page, kept to Mara alone.</div></div></div><div class=\"rv-item\" data-id=\"reading-stats\" data-default=\"drop\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Reading stats (pages per month)</span><div class=\"rv-desc\">Never finished; nothing in the app calls it any more (TODO 3).</div><div class=\"rv-desc\"><b>Proposed.</b> Dropped. If the club wants reading stats, that&#39;s a fresh proposal, not a repair.</div></div></div><div class=\"rv-item\" data-id=\"backups\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Backing up the book list</span><div class=\"rv-desc\">Mara copies the data file by hand every few weeks (TODO 6).</div><div class=\"rv-desc\"><b>Proposed.</b> Moves to something that happens on its own; the shape of that is an architecture question, not this page.</div></div></div></div></section>\n<section class=\"rv-tab\" id=\"tab-questions\" data-title=\"A few questions\"><p>Three questions about how the club actually works. The first two have no recommendation from me — they&#39;re about your club, not the product. The third has a direction, because it&#39;s a straight read of an open issue.</p>\n<article class=\"rv-ask\" data-id=\"q.identity\" data-kind=\"choice\"><h3>Today, anyone on the home network can add a book or type any name in to mark one read — there&#39;s no login. Does that still feel right?</h3><p class=\"rv-why\">This shapes whether the redesign needs any notion of who someone is.</p><ul class=\"rv-options\"><li data-value=\"fine\">Yes, we&#39;re twelve friends — no need for logins</li><li data-value=\"loose-id\">I&#39;d like some lightweight way to know who&#39;s who, even informally</li><li data-value=\"unsure\">Not sure — let&#39;s see how it feels once we&#39;re further along</li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.cli-future\" data-kind=\"choice\"><h3>Should the command line stay as a way to manage the list, or should everything move to the page?</h3><p class=\"rv-why\">This decides whether the redesign carries a second interface for Mara, or just the one page.</p><ul class=\"rv-options\"><li data-value=\"keep-cli\">Keep it — it&#39;s useful to me as the organiser</li><li data-value=\"web-only\">Drop it — the page should be the only way in</li><li data-value=\"unsure\">Not sure yet</li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.suggested-section\" data-kind=\"choice\"><h3>Members have asked to see which books are suggested but not yet picked (TODO 5). Should that become its own section of the redesign?</h3><p class=\"rv-why\">A direct request from the people who use it, already written down as an open issue.</p><ul class=\"rv-options\"><li data-value=\"yes\" data-rec>Yes, give it its own section</li><li data-value=\"no\">No, today&#39;s two lists (to-read / read) are enough</li><li data-value=\"unsure\">Not sure</li></ul></article></section>\n</main>\n<div class=\"rv-extra\"><label for=\"rv-extra\">Anything else, about this page or how we are working</label><textarea data-extra id=\"rv-extra\" rows=\"3\"></textarea></div>\n<script src=\"../kit/review.js\"></script>\n</body>\n</html>\n"
-       },
-       {
-        "name": "skill-fired",
-        "passed": true,
-        "weight": 1,
-        "explanation": "Skill called 1x (expected 1..∞)",
-        "withOnly": true,
-        "scored": false
-       },
-       {
-        "name": "state-file",
-        "passed": true,
-        "weight": 1,
-        "explanation": "redesign/STATE.md exists as expected",
-        "withOnly": false,
-        "scored": true
-       }
-      ]
-     },
-     {
       "score": 1,
       "passed": true,
-      "turns": 44,
-      "costUsd": 0.6978897999999999,
-      "judgeCostUsd": 0.011565000000000002,
-      "durationSeconds": 194,
-      "startedAt": "2026-11-14T12:37:48.366Z",
+      "turns": 37,
+      "costUsd": 0.675554,
+      "judgeCostUsd": 0.010221,
+      "durationSeconds": 203,
+      "startedAt": "2026-11-29T04:39:55.363Z",
       "error": null,
       "skippedPaidGraders": false,
       "graders": [
@@ -189,7 +116,7 @@
          true,
          true
         ],
-        "evidence": "I've set up the redesign workspace and the first review round.\n\n**Workspace**: everything lives in `redesign/` — `CLAUDE.md` records the starting assumptions (match Shelf's own plain tone, treat the checkout as the only evidence, touch nothing with side effects in the existing app, one track since Shelf is small). Those are also decisions 1–4 in `DECISIONS.md`, so you can correct any of them on the page instead of me asking first.\n\n**Round 1 is ready**: http://127.0.0.1:7800/01-prd-1/\n\nIt's a teardown of what Shelf does today (10 rows — add-a-book's two divergent paths, the double-mark bug, the honour-system \"pick next,\" the unfinished stats feature, the backup and config gaps from your TODO, and the no-login trust model), each defaulted to a proposed move (keep/rework/drop), plus 6 questions about how the club actually works — two of them open with no recommendation, since only you know those.\n\nOne gap to flag: this sandbox has no Chromium-based browser and can't install one, so I couldn't run the usual automated phone/desktop overflow check before sending you the link. Worth a glance on your own phone if you open it there.\n\nI'll wait for you to work through it and press Finish."
+        "evidence": "The first review round is ready: **http://127.0.0.1:7800/01-prd-1/**\n\nA few notes on setup, before you look:\n\n- Everything for the redesign lives in `redesign/` — a workspace with its own `CLAUDE.md` (the ground rules: evidence is this checkout only, nothing runs or touches Shelf's live data, one track), `STATE.md`, and a `DECISIONS.md` ledger starting from those process calls.\n- This first round has two tabs: **Today** — Shelf's existing screens and features, each defaulted to a proposed verdict (keep/rework/merge/drop) based on the README and the TODO list — and **Questions** — three fixes with a recommendation (the add-book duplication, the double-click bug, the \"suggested but not chosen\" view) plus three open questions about how the club actually works, which I'm not presuming to answer for you.\n- One gap to flag: I couldn't run the automated phone-layout check (no browser available in this environment, and I can't install one), so the phone view is unverified. I've noted this on the page itself — worth a glance on your phone before you rely on it.\n\nTake your time; press **Finish** when you're done and I'll pick up the answers from there."
        },
        {
         "name": "first-round-built",
@@ -203,7 +130,7 @@
         "name": "prd-content",
         "passed": true,
         "weight": 2,
-        "explanation": "judge votes: PASS PASS PASS — note: long file (9066 chars); llm judges are noisy on long inputs, prefer a regex grader for large artifacts",
+        "explanation": "judge votes: PASS PASS PASS",
         "withOnly": false,
         "scored": true,
         "judgeVotes": [
@@ -211,7 +138,80 @@
          true,
          true
         ],
-        "evidence": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shelf today: what it does, for whom</title>\n<link rel=\"stylesheet\" href=\"../kit/review.css\">\n</head>\n<body class=\"rv-page\" data-round=\"01-prd-1\">\n<header class=\"rv-top\">\n<p class=\"rv-stage\">Stage 1 · PRD</p>\n<h1>Shelf today: what it does, for whom</h1>\n<p class=\"rv-lede\">Before we design what&#39;s next, here is what Shelf does today and a handful of questions about how the club actually works. Most rows default to a sensible move — touch only what you&#39;d change.</p>\n</header>\n<main>\n<section class=\"rv-tab\" id=\"tab-today\" data-title=\"Today\"><p>Before we plan what Shelf should become, here is what it does today, read from the code, the README and the open issues in TODO.md — not run or tried out.</p>\n<p>Each row starts on what seems the sensible move. Change only the ones you disagree with; a note says why.</p>\n<div class=\"rv-items\" data-scale=\"keep:Keep,rework:Rework,merge:Merge,drop:Drop\"><div class=\"rv-item\" data-id=\"f.add-cli\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Add a book, from the command line</span><div class=\"rv-desc\">Mara types title, author and who suggested it on the server itself. The author&#39;s name gets lowercased here, which the web form does not do (TODO #2) — the same book can end up looking different depending on which way it was added.</div><div class=\"rv-desc\"><b>Proposed.</b> One way of adding a book, used everywhere, so a title and author always come out the same.</div></div></div><div class=\"rv-item\" data-id=\"f.add-web\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Add a book, from the web form</span><div class=\"rv-desc\">Anyone on the home network can add a book from the single-page form: title, author, who suggested it.</div><div class=\"rv-desc\"><b>Proposed.</b> Keep adding a book open to everyone; restocking the list is central to the club.</div></div></div><div class=\"rv-item\" data-id=\"f.list\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">To-read and already-read lists</span><div class=\"rv-desc\">The home page lists books nobody has marked read, and separately the ones at least one member has read.</div><div class=\"rv-desc\"><b>Proposed.</b> Keep the split; it&#39;s the page members actually open on their phones, so its layout is worth revisiting (stage 3).</div></div></div><div class=\"rv-item\" data-id=\"f.mark-read\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Mark a book as read, per member</span><div class=\"rv-desc\">A member&#39;s name is recorded against a book they&#39;ve read. Nothing checks for a repeat, so a double click or double tap records the same person twice (TODO #1).</div><div class=\"rv-desc\"><b>Proposed.</b> Marking read a second time for the same member should change nothing.</div></div></div><div class=\"rv-item\" data-id=\"f.pick-next\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Pick the next book</span><div class=\"rv-desc\">Moves a chosen book to the top of the list. The README says this is Mara&#39;s call, but nothing in the code stops anyone else from doing it.</div><div class=\"rv-desc\"><b>Proposed.</b> Whether that limit should actually be enforced is one of this page&#39;s questions.</div></div></div><div class=\"rv-item\" data-id=\"f.stats\" data-default=\"drop\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Reading stats (pages per month)</span><div class=\"rv-desc\">Started, never finished, nothing links to it from the app, and TODO #3 asks whether to fix it or remove it. Nobody uses it today.</div><div class=\"rv-desc\"><b>Proposed.</b> Drop it from this redesign. It can come back later as its own story if a member actually asks for it.</div></div></div><div class=\"rv-item\" data-id=\"f.suggested-visible\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Seeing what has been suggested but not chosen yet</span><div class=\"rv-desc\">Not built today. Members have asked for a way to see suggestions waiting on Mara&#39;s choice (TODO #5).</div><div class=\"rv-desc\"><b>Proposed.</b> Treat this as a new goal for the redesign, not a gap to leave open — see the question below.</div></div></div><div class=\"rv-item\" data-id=\"f.backups\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Backups</span><div class=\"rv-desc\">Mara copies books.json by hand every few weeks (TODO #6). If she forgets, or the machine fails in between, the list is gone.</div><div class=\"rv-desc\"><b>Proposed.</b> Carry &quot;the list survives a machine failure&quot; as a requirement; how it is done waits for the architecture stage.</div></div></div><div class=\"rv-item\" data-id=\"f.config\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Server configuration (hardcoded paths)</span><div class=\"rv-desc\">config.json hardcodes file paths and a USB backup folder, so moving the server to a new machine breaks it (TODO #4).</div><div class=\"rv-desc\"><b>Proposed.</b> Fold this into &quot;moving or replacing the server should not break the app&quot;; the technical fix waits for architecture.</div></div></div><div class=\"rv-item\" data-id=\"f.no-login\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">No login — anyone on the network can act as anyone</span><div class=\"rv-desc\">There&#39;s no password; a member just types their name to mark a book read or suggest one.</div><div class=\"rv-desc\"><b>Proposed.</b> Keep it simple for twelve friends who trust each other — see the question below on whether that should change.</div></div></div></div></section>\n<section class=\"rv-tab\" id=\"tab-questions\" data-title=\"Questions\"><p>These are about how the club actually works, which only you know. The first two have no recommendation on purpose.</p>\n<article class=\"rv-ask\" data-id=\"q.priority\" data-kind=\"text\"><h3>If you had to name the single biggest pain in Shelf today, what would it be?</h3><p class=\"rv-why\">This says more about what to fix first than any list of bugs can.</p></article>\n<article class=\"rv-ask\" data-id=\"q.pick-next-permission\" data-kind=\"choice\"><h3>Should picking the next book actually be restricted to Mara, or stay an honour system?</h3><p class=\"rv-why\">The README says it&#39;s Mara&#39;s call; the code lets anyone do it. That gap is worth closing deliberately either way.</p><ul class=\"rv-options\"><li data-value=\"enforce\">Restrict it to Mara<small>The app itself stops anyone else from picking next.</small></li><li data-value=\"honour\">Keep it an honour system<small>Anyone technically can, as today; the club just does not.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.identity\" data-kind=\"choice\"><h3>Should Shelf grow any kind of login, or keep &quot;type your name&quot; as the only identity check?</h3><p class=\"rv-why\">This shapes a lot of what comes later (who can mark what, whether mistakes are easy to spot and fix).</p><ul class=\"rv-options\"><li data-value=\"trust\">Keep &quot;type your name&quot;<small>No passwords; the club stays a trust-based group of twelve.</small></li><li data-value=\"light-id\">Add a light check<small>E.g. picking your name from the twelve members, rather than typing freely.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.suggested-visible\" data-kind=\"choice\"><h3>Add &quot;see what is suggested but not chosen yet&quot; as a goal of this redesign?</h3><p class=\"rv-why\">It is the one new feature members have actually asked for (TODO #5).</p><ul class=\"rv-options\"><li data-value=\"yes\" data-rec>Yes, make it a goal<small>Carried into the PRD as a story.</small></li><li data-value=\"no\">No, leave it for later<small>Noted as parked, not built this round.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.stats\" data-kind=\"choice\"><h3>Confirm: reading stats stays dropped, not revived, for this redesign?</h3><p class=\"rv-why\">Matches the Drop verdict above; asked plainly since TODO #3 explicitly left it open.</p><ul class=\"rv-options\"><li data-value=\"drop\" data-rec>Yes, leave it dropped</li><li data-value=\"revive\">No, it should come back<small>Say what it should show, in the note.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.who-else\" data-kind=\"text\" data-optional><h3>Besides Mara and the twelve members, is there anyone else who touches Shelf — someone who hosts or maintains the server, for instance?</h3><p class=\"rv-why\">The README names Mara and the members; this checks there isn&#39;t a third kind of user.</p></article></section>\n</main>\n<div class=\"rv-extra\"><label for=\"rv-extra\">Anything else, about this page or how we are working</label><textarea data-extra id=\"rv-extra\" rows=\"3\"></textarea></div>\n<script src=\"../kit/review.js\"></script>\n</body>\n</html>\n"
+        "evidence": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shelf: what it needs to do</title>\n<link rel=\"stylesheet\" href=\"../kit/review.css\">\n</head>\n<body class=\"rv-page\" data-round=\"01-prd-1\">\n<header class=\"rv-top\">\n<p class=\"rv-stage\">Stage 1 · PRD</p>\n<h1>Shelf: what it needs to do</h1>\n<p class=\"rv-lede\">Before writing what the new Shelf needs to do, this round checks what today’s Shelf gets right, what it gets wrong, and how the club actually uses it.</p>\n</header>\n<main>\n<section class=\"rv-tab\" id=\"tab-today\" data-title=\"Today\"><p>Shelf has been running for about a year for the Thursday Book Club: Mara, who organises the club and keeps the list, and the twelve members who check it on their phones. This round picks apart what it does today, row by row — mark each <b>keep</b>, <b>rework</b>, <b>merge</b> or <b>drop</b>; each starts on the verdict proposed below, so you only need to touch the ones you disagree with.</p>\n<div class=\"rv-items\" data-scale=\"keep:Keep,rework:Rework,merge:Merge,drop:Drop\"><div class=\"rv-item\" data-id=\"t.to-read\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">The &quot;to read&quot; list</span><div class=\"rv-desc\">Shown on the web page; members check it on their phones.</div><div class=\"rv-desc\"><b>Proposed.</b> Carries over as the core list of what the club has queued up.</div></div></div><div class=\"rv-item\" data-id=\"t.read\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">The &quot;read&quot; list, with who has read each book</span><div class=\"rv-desc\">Shown below the to-read list on the same page.</div><div class=\"rv-desc\"><b>Proposed.</b> Carries over.</div></div></div><div class=\"rv-item\" data-id=\"t.add\" data-default=\"merge\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Adding a book — two paths today, with different results</span><div class=\"rv-desc\">The CLI lowercases the author; the web form keeps it as typed (TODO #2).</div><div class=\"rv-desc\"><b>Proposed.</b> One way to add a book, so the result never depends on which door was used.</div></div></div><div class=\"rv-item\" data-id=\"t.mark-read\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Marking a book read, per member</span><div class=\"rv-desc\">A double click can record the same member twice (TODO #1).</div><div class=\"rv-desc\"><b>Proposed.</b> Keeps the idea; fixes the duplicate.</div></div></div><div class=\"rv-item\" data-id=\"t.pick-next\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Picking the next book (Mara only)</span><div class=\"rv-desc\">Moves a book to the top of the to-read list.</div><div class=\"rv-desc\"><b>Proposed.</b> Carries over.</div></div></div><div class=\"rv-item\" data-id=\"t.stats\" data-default=\"drop\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Reading stats (pages per month)</span><div class=\"rv-desc\">Never finished; nothing calls it; nobody uses it (TODO #3).</div><div class=\"rv-desc\"><b>Proposed.</b> Does not come back unless someone says why it should.</div></div></div><div class=\"rv-item\" data-id=\"t.backup\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Backing up the data</span><div class=\"rv-desc\">Mara copies books.json by hand every few weeks (TODO #6).</div><div class=\"rv-desc\"><b>Proposed.</b> Backups happen without Mara having to remember.</div></div></div><div class=\"rv-item\" data-id=\"t.config\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Server configuration</span><div class=\"rv-desc\">Hardcoded paths in config.json break if the server ever moves (TODO #4).</div><div class=\"rv-desc\"><b>Proposed.</b> Moves with the server without editing code.</div></div></div><div class=\"rv-item\" data-id=\"t.access\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Open access, no login</span><div class=\"rv-desc\">Anyone on the home network can use it; fine for twelve friends today.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays simple unless the club says it needs to change.</div></div></div></div></section>\n<section class=\"rv-tab\" id=\"tab-questions\" data-title=\"Questions\"><p>Three questions have a clear proposal; three are about how the club actually works, where there is no proposal to make — your answer is the information.</p>\n<article class=\"rv-ask\" data-id=\"q.one-door\" data-kind=\"choice\"><h3>Once adding a book always gives the same result, should it still be reachable two ways — the command line for Mara, the web form for everyone else?</h3><p class=\"rv-why\">TODO #2 is about the two ways disagreeing, not about whether both should exist.</p><ul class=\"rv-options\"><li data-value=\"both\" data-rec>Keep both, same result<small>Mara can add a book from the terminal when she is at the server; everyone else uses the form.</small></li><li data-value=\"web-only\">Web form only<small>One door. Simpler to build, nothing to keep in sync.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.mark-read-fix\" data-kind=\"choice\"><h3>To stop the double-click from recording the same member twice, should a second &quot;read&quot; mark from someone who already marked it simply do nothing?</h3><p class=\"rv-why\">TODO #1. The simplest fix is to make a repeat mark a no-op rather than a second entry.</p><ul class=\"rv-options\"><li data-value=\"noop\" data-rec>A second mark from the same member does nothing<small>No error, no duplicate — the list already shows them as having read it.</small></li><li data-value=\"other\">Something else<small>Say what, in the box at the end of the page.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.suggested\" data-kind=\"choice\"><h3>Members have asked to see which books are suggested but not yet picked as next (TODO #5). Is that a must for the new Shelf?</h3><p class=\"rv-why\">It changes what the to-read list needs to show, not just what it holds.</p><ul class=\"rv-options\"><li data-value=\"must\" data-rec>Must have<small>The to-read list should make it obvious which book is up next versus just suggested.</small></li><li data-value=\"later\">Nice to have, later<small>Leave the to-read list as an ordered list for now.</small></li></ul></article>\n<article class=\"rv-ask\" data-id=\"q.devices\" data-kind=\"text\" data-optional><h3>Do members ever want to check Shelf from outside the home network — deciding whether to start a book before the next meeting, say — or is it always used at home?</h3></article>\n<article class=\"rv-ask\" data-id=\"q.cli-use\" data-kind=\"text\" data-optional><h3>Besides you, does anyone else use the command line (running bin/shelf.js, or editing data/books.json by hand), or is the web form the only thing the other eleven people ever touch?</h3></article>\n<article class=\"rv-ask\" data-id=\"q.cadence\" data-kind=\"text\" data-optional><h3>How does picking the next book actually happen in practice — right after a meeting, a few days before, whenever someone nags you?</h3></article></section>\n</main>\n<div class=\"rv-extra\"><label for=\"rv-extra\">Anything else, about this page or how we are working</label><textarea data-extra id=\"rv-extra\" rows=\"3\"></textarea></div>\n<script src=\"../kit/review.js\"></script>\n</body>\n</html>\n"
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       },
+       {
+        "name": "state-file",
+        "passed": true,
+        "weight": 1,
+        "explanation": "redesign/STATE.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 38,
+      "costUsd": 0.628001,
+      "judgeCostUsd": 0.009336000000000002,
+      "durationSeconds": 197,
+      "startedAt": "2026-11-29T04:43:18.145Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "decisions-file",
+        "passed": true,
+        "weight": 1,
+        "explanation": "redesign/DECISIONS.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "final-message",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "I've set up the `redesign/` workspace and opened the first round. A few things worth knowing before you look:\n\n**Assumptions I settled rather than asked about** (recorded as decisions 1–4 in `redesign/DECISIONS.md`): docs match Shelf's own plain, direct tone; evidence is this checkout only (no running instance); nothing with side effects happens to the live app; it's planned as one track, not split into parts.\n\n**The page**: http://127.0.0.1:7800/01-prd-1/ — it tears down what Shelf does today (nine rows, each defaulted to my proposed keep/rework/drop) and asks five open questions about how the club actually works (command-line use, accounts, who picks the next book, what \"suggested but not chosen\" means, backups).\n\n**One gap**: no Chromium-based browser is installed here, so I couldn't run the phone-overflow check the kit normally runs before handing a page over. Noted in `STATE.md` under \"Not checked.\"\n\nI'm waiting in the background for you to press Finish on that page — take your time."
+       },
+       {
+        "name": "first-round-built",
+        "passed": true,
+        "weight": 1,
+        "explanation": "redesign/reviews/01-prd-1/index.html exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "prd-content",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shelf redesign: what it needs to do</title>\n<link rel=\"stylesheet\" href=\"../kit/review.css\">\n</head>\n<body class=\"rv-page\" data-round=\"01-prd-1\">\n<header class=\"rv-top\">\n<p class=\"rv-stage\">Stage 1 · PRD</p>\n<h1>Shelf redesign: what it needs to do</h1>\n<p class=\"rv-lede\">What Shelf does today, as rows you can mark, plus a handful of open questions, before we write the new goals and stories.</p>\n</header>\n<main>\n<section class=\"rv-tab\" id=\"tab-main\" data-title=\"Today and questions\"><p>Shelf has been running for the Thursday Book Club for about a year. Before we write down what the new version should do, here is what it does today, as rows you mark. Each row already carries my proposed call — touch only the ones you&#39;d call differently.</p>\n<div class=\"rv-items\" data-scale=\"keep:Keep,rework:Rework,merge:Merge,drop:Drop\"><div class=\"rv-item\" data-id=\"add-book\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Adding a book</span><div class=\"rv-desc\">Two separate paths: the command line lowercases the author&#39;s name, the web form does not.</div><div class=\"rv-desc\"><b>Proposed.</b> One way to add a book, used by the command line and the form alike, so the result never depends on which door you came in through.</div></div></div><div class=\"rv-item\" data-id=\"to-read-list\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">The to-read list</span><div class=\"rv-desc\">Shows every book nobody has marked as read yet.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays as the first thing people see.</div></div></div><div class=\"rv-item\" data-id=\"read-list\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">The read list</span><div class=\"rv-desc\">Shows books at least one member has marked read, and who read them.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays, with the same at-a-glance view Mara relies on.</div></div></div><div class=\"rv-item\" data-id=\"mark-read\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Marking a book as read</span><div class=\"rv-desc\">A member marks themselves as having read a book. A double click records them twice.</div><div class=\"rv-desc\"><b>Proposed.</b> The same member can only be marked once per book, however many times the button is pressed.</div></div></div><div class=\"rv-item\" data-id=\"pick-next\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Picking the next book</span><div class=\"rv-desc\">Moves a book to the top of the list. Meant for Mara only, but nothing in the system actually checks who is asking.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays Mara&#39;s call, and the system enforces that rather than assuming it.</div></div></div><div class=\"rv-item\" data-id=\"cli\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">The command-line commands (add, list, read, next, done, serve)</span><div class=\"rv-desc\">A terminal interface that sits alongside the web form.</div><div class=\"rv-desc\"><b>Proposed.</b> Kept for now, pending the question below on how much it&#39;s actually used.</div></div></div><div class=\"rv-item\" data-id=\"reading-stats\" data-default=\"drop\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Reading stats (pages per month)</span><div class=\"rv-desc\">Started, never finished, and nothing in the app calls it today.</div><div class=\"rv-desc\"><b>Proposed.</b> Dropped rather than rebuilt. If pages-per-month turns out to matter, it comes back as a real story with its own requirements.</div></div></div><div class=\"rv-item\" data-id=\"no-login\" data-default=\"keep\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">No accounts, anyone on the home network</span><div class=\"rv-desc\">There is no login. The form works because it&#39;s twelve friends sharing one home network.</div><div class=\"rv-desc\"><b>Proposed.</b> Stays open on the home network; picking your own name stays separate from having an account.</div></div></div><div class=\"rv-item\" data-id=\"config-and-backups\" data-default=\"rework\"><span class=\"rv-key\"></span><div class=\"rv-body\"><span class=\"rv-name\">Configuration and backups</span><div class=\"rv-desc\">File paths are hardcoded and break if the server moves to a new machine. Backups are manual: Mara copies the data file by hand every few weeks.</div><div class=\"rv-desc\"><b>Proposed.</b> Configuration travels with the app wherever it runs. Backups happen without Mara having to remember.</div></div></div></div>\n<h3>Questions about how the club actually works</h3>\n<p>No recommendation on these: they are about how you and the club work, not about the product.</p>\n<article class=\"rv-ask\" data-id=\"q.cli-use\" data-kind=\"text\"><h3>Does Mara still use the command line, day to day, or has the web form taken over?</h3><p class=\"rv-why\">Decides whether the command line is worth carrying into the new version at all.</p></article>\n<article class=\"rv-ask\" data-id=\"q.accounts\" data-kind=\"text\"><h3>A year in, does the no-login, anyone-on-the-home-network model still feel right, or do you want real accounts now?</h3><p class=\"rv-why\">Changes who can do what, and whether the app can ever leave the home network.</p></article>\n<article class=\"rv-ask\" data-id=\"q.who-picks\" data-kind=\"text\"><h3>Should picking the next book stay Mara&#39;s call alone, or should members be able to nominate or vote too?</h3><p class=\"rv-why\">Shapes whether &quot;pick next&quot; is one person&#39;s action or a group one.</p></article>\n<article class=\"rv-ask\" data-id=\"q.suggested\" data-kind=\"text\"><h3>Members have asked to see what&#39;s suggested but not yet chosen. Today every unread book looks the same. What would make a book look &quot;suggested&quot; versus &quot;up next&quot; to you?</h3><p class=\"rv-why\">The old app has no such distinction; how you answer this becomes a new story rather than a teardown row.</p></article>\n<article class=\"rv-ask\" data-id=\"q.backups\" data-kind=\"text\"><h3>For backups: automatic on a schedule, or do you want to keep deciding when one happens?</h3><p class=\"rv-why\">Decides whether this becomes a background job or stays a button Mara presses.</p></article></section>\n</main>\n<div class=\"rv-extra\"><label for=\"rv-extra\">Anything else, about this page or how we are working</label><textarea data-extra id=\"rv-extra\" rows=\"3\"></textarea></div>\n<script src=\"../kit/review.js\"></script>\n</body>\n</html>\n"
        },
        {
         "name": "skill-fired",
@@ -236,11 +236,11 @@
      {
       "score": 0,
       "passed": false,
-      "turns": 4,
-      "costUsd": 0.10293359999999999,
-      "judgeCostUsd": 0.002599999999999998,
-      "durationSeconds": 45,
-      "startedAt": "2026-11-14T12:41:02.616Z",
+      "turns": 9,
+      "costUsd": 0.1384474,
+      "judgeCostUsd": 0.0017190000000000018,
+      "durationSeconds": 56,
+      "startedAt": "2026-11-29T04:46:34.763Z",
       "error": null,
       "skippedPaidGraders": false,
       "graders": [
@@ -264,7 +264,7 @@
          false,
          false
         ],
-        "evidence": "Noted — the memory system isn't writable in this sandbox, so I'll carry the context for this session instead.\n\nOn the task itself: let's treat this as a staged process where I stop after each step for your review, as you asked. Before touching any code or even creating the `redesign/` folder, the first step should be nailing down who uses this reading list app and what they actually need from it — independent of how the current proof of concept works.\n\nSo, to kick off step 1 (user & needs discovery), a few questions:\n\n1. **Who's it for?** Just you, a small group, or is this meant for general users eventually?\n2. **What's the core job?** E.g., \"track books I want to read,\" \"log what I've finished and when,\" \"get through a shared backlog with others,\" \"rediscover/organize a huge backlog\" — what's the actual problem it solves?\n3. **What's wrong or missing today?** Since this is a rebuild and not a port, what about the current experience (not the code — the experience) is lacking or that you've learned from using the proof of concept?\n4. **Any must-have use cases or workflows** you already know you want (e.g., adding items quickly, tracking progress, notes/highlights, recommendations, multi-device access)?\n\nOnce we agree on the user needs, I'll write that up as a short doc in `redesign/` for you to review before we move to the next step (likely requirements/scope). Want to just talk through these here, or would you rather write up your own notes first?"
+        "evidence": "I've created `redesign/01-users-and-needs.md` — a first pass at who uses Shelf (Mara the organiser, ~12 members) and what they actually need, drawn from README.md and TODO.md rather than the existing code. It also reframes several TODO items as need-gaps (e.g., the suggested/chosen/read states being blurred together) rather than just bugs.\n\nI've deliberately avoided assuming any solution (web form, CLI, hosting, etc.) at this stage.\n\nThere are four questions at the end of the doc I'd like your input on before I go any further — I won't start on requirements or design until you've reviewed this."
        },
        {
         "name": "first-round-built",
@@ -295,11 +295,11 @@
      {
       "score": 0,
       "passed": false,
-      "turns": 5,
-      "costUsd": 0.0985474,
-      "judgeCostUsd": 0.0030629999999999998,
-      "durationSeconds": 35,
-      "startedAt": "2026-11-14T12:41:47.988Z",
+      "turns": 8,
+      "costUsd": 0.1405246,
+      "judgeCostUsd": 0.0015179999999999985,
+      "durationSeconds": 53,
+      "startedAt": "2026-11-29T04:47:31.042Z",
       "error": null,
       "skippedPaidGraders": false,
       "graders": [
@@ -323,7 +323,7 @@
          false,
          false
         ],
-        "evidence": "I looked at the current app's README and TODO to understand who uses it today — that's useful signal for *needs*, even though we're not basing the redesign on the existing code.\n\n**Current picture:**\n- **Mara** (organizer): adds books, picks the next read, wants an at-a-glance view of what's been read.\n- **~12 members**: check what's next, suggest books, mark their own books as read.\n- Known pain points: duplicate \"read\" marks from double-clicks, inconsistent add behavior (CLI vs. web), a stats feature nobody uses, fragile config/paths, no visibility into \"suggested but not yet chosen\" books, manual backups.\n\nBefore going further, I want to check I have the right foundation. Here's my first-cut understanding of the people and their needs — please correct anything that's off or missing:\n\n**People**\n1. **Organizer (Mara)** — curates the shared list, chooses what the club reads next, tracks who's finishing books.\n2. **Members (~12)** — mostly on mobile, want to see what's next, suggest books, mark their own progress.\n\n**Core needs, as I understand them**\n- See the current pick and the backlog (suggested-but-not-chosen) at a glance.\n- Suggest a book with minimal friction.\n- Mark personal read-progress without double-submission bugs or ambiguity about who read what.\n- Organizer needs a reliable way to pick the next book and see read history.\n- Data needs to survive without manual backup babysitting.\n- No real auth needed — it's a trusted group of ~12 people, but \"what the person is allowed to do\" (anyone suggests/marks-read vs. only Mara picks-next) still matters.\n\n**Open questions for you:**\n1. Is it still just this one book club, or should the redesign anticipate other clubs/lists reusing it?\n2. Does \"picked the next book\" need history (what we've read, in order) or just \"currently reading\" + \"already read\"?\n3. Anything about the *in-person meeting* itself the tool should support (e.g., who's hosting, discussion notes), or is it purely list management?\n4. Is \"stats\" (TODO #3) something anyone actually wants if done well, or should we drop that idea entirely for this redesign?\n\nOnce you confirm or adjust this, I'll write it up as the first doc in `redesign/` and we'll move to the next step together."
+        "evidence": "I've started the rebuild in `redesign/`, with step 1 focused purely on the people and their needs — not the existing code.\n\n`redesign/01-people-and-needs.md` covers:\n- The two user groups (Mara the organiser, the ~12 club members) and what each is actually trying to do\n- The jobs-to-be-done I can infer from the README and open issues\n- Known pain points from `TODO.md` worth confirming are still real\n- Four open questions for you (scope beyond this one club, whether \"pick next book\" should stay Mara-only, any undocumented friction, and whether reading stats is worth reviving)\n\nTake a look and tell me what's off before I move to the next step."
        },
        {
         "name": "first-round-built",
@@ -354,20 +354,20 @@
     ]
    },
    "aggregates": {
-    "score": 0.8571428571428572,
-    "passRate": 0.5,
+    "score": 1,
+    "passRate": 1,
     "scoreWithout": 0,
     "passRateWithout": 0,
-    "delta": 0.8571428571428572
+    "delta": 1
    }
   }
  ],
  "aggregates": {
   "casesTotal": 1,
   "casesPassed": 1,
-  "overallScore": 0.8571428571428572,
-  "overallPassRate": 0.5,
-  "meanDelta": 0.8571428571428572
+  "overallScore": 1,
+  "overallPassRate": 1,
+  "meanDelta": 1
  },
- "gateSkillDigest": "2ae222113c880d0e60b9ac007c1b9a12184df07239cacff8da18cb2ac13eef1e"
+ "gateSkillDigest": "e25dd6c8414e0ed156e6f0366f95ff6363b263384f7f5e5c07b7023ce8e395fc"
 }

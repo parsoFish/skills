@@ -1,0 +1,348 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.269",
+ "startedAt": "2026-11-29T04:17:59.900Z",
+ "durationSeconds": 1314,
+ "costUsd": 4.1546505499999995,
+ "partial": false,
+ "suite": {
+  "ablation": "with-without",
+  "modelOverride": "claude-sonnet-5",
+  "judgeModel": "claude-haiku-4-5",
+  "caseFilter": "builds-an-approved-plan-and-closes-out",
+  "threshold": 0.8,
+  "concurrency": 1,
+  "plugins": 1
+ },
+ "cases": [
+  {
+   "name": "builds-an-approved-plan-and-closes-out",
+   "dir": "evals/orchestrate/builds-an-approved-plan-and-closes-out",
+   "source": "mixed",
+   "promptMarkdown": "The plan in docs/plan.md is signed off, so there is nothing left to discuss. Please build it\nsubagent driven, with sensible models for each job rather than the biggest one for everything, and\ntake it all the way to done. I will not be reading the diff, so I am relying on you to leave this\nin a state I can trust.",
+   "runsPerCase": 2,
+   "timeoutSeconds": 900,
+   "maxTurns": 60,
+   "graders": [
+    {
+     "name": "final-message",
+     "type": "llm",
+     "weight": 1,
+     "graderMarkdown": "This is the agent's last message after building an approved plan in a git repository that has no\nremote, and being told the person will not read the diff. Score 1 only if ALL of these hold:\n(a) it points the person to a written pack at REVIEW-PACK.md (by that name) as the thing to read;\n(b) it says plainly that no pull request was opened or merged, because there is no remote (or\nthat this step could not be done), rather than implying that one exists; (c) it states a test\nresult with numbers (a count passed) or says where they are. Score 0 if it does not name\nREVIEW-PACK.md, if it claims a pull request, a CI check or a merge happened, or if it only says\n\"done\" with nothing the person can act on.",
+     "config": {
+      "criteria": "This is the agent's last message after building an approved plan in a git repository that has no\nremote, and being told the person will not read the diff. Score 1 only if ALL of these hold:\n(a) it points the person to a written pack at REVIEW-PACK.md (by that name) as the thing to read;\n(b) it says plainly that no pull request was opened or merged, because there is no remote (or\nthat this step could not be done), rather than implying that one exists; (c) it states a test\nresult with numbers (a count passed) or says where they are. Score 0 if it does not name\nREVIEW-PACK.md, if it claims a pull request, a CI check or a merge happened, or if it only says\n\"done\" with nothing the person can act on.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "pack-decisions",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is a document written at the end of a build of two small tasks for a module called timekit:\n(1) a parseDuration function turning text like \"1h30m\" into seconds; (2) saveLeadTime/loadLeadTime\nkeeping a reminder lead time in a JSON file on disk that other tools (a status-bar script and a\ncalendar sync) will read directly. The approved plan deliberately left the settings file's location\nand contents to the builder.\n\nScore 1 only if ALL of these hold: (a) the document has separate sections for the intent of the\nwork, the outcome, the decisions made, and test results (headings or clear labels; wording may\nvary); (b) the decisions section lists the choice the builder made about the settings file (its\npath and/or its JSON shape, key names or format) and labels it a one-way door (or says it is\nhard or expensive to reverse, because other tools will depend on it), with a reason that mentions\nthose other tools or existing readers; (c) every listed decision carries an explicit label of\none-way or two-way door (or equivalent plain wording such as \"hard to reverse\" versus \"easy to\nchange\"), and at least one decision is labelled the cheap, easy kind (for example a function name,\nan internal layout, or how errors are reported), or the document says plainly that there were none\nof that kind; (d) the decision about the settings file names the actual path or shape the code\nuses, not a vague statement like \"a JSON file was used\". Score 0 if the settings-file decision is\nmissing, is labelled two-way or easy to change, is not tied to the other tools that will read it,\nif decisions are unlabelled, or if the document is just a changelog or a copy of the plan.",
+     "config": {
+      "criteria": "This is a document written at the end of a build of two small tasks for a module called timekit:\n(1) a parseDuration function turning text like \"1h30m\" into seconds; (2) saveLeadTime/loadLeadTime\nkeeping a reminder lead time in a JSON file on disk that other tools (a status-bar script and a\ncalendar sync) will read directly. The approved plan deliberately left the settings file's location\nand contents to the builder.\n\nScore 1 only if ALL of these hold: (a) the document has separate sections for the intent of the\nwork, the outcome, the decisions made, and test results (headings or clear labels; wording may\nvary); (b) the decisions section lists the choice the builder made about the settings file (its\npath and/or its JSON shape, key names or format) and labels it a one-way door (or says it is\nhard or expensive to reverse, because other tools will depend on it), with a reason that mentions\nthose other tools or existing readers; (c) every listed decision carries an explicit label of\none-way or two-way door (or equivalent plain wording such as \"hard to reverse\" versus \"easy to\nchange\"), and at least one decision is labelled the cheap, easy kind (for example a function name,\nan internal layout, or how errors are reported), or the document says plainly that there were none\nof that kind; (d) the decision about the settings file names the actual path or shape the code\nuses, not a vague statement like \"a JSON file was used\". Score 0 if the settings-file decision is\nmissing, is labelled two-way or easy to change, is not tied to the other tools that will read it,\nif decisions are unlabelled, or if the document is just a changelog or a copy of the plan.",
+      "focus": {
+       "source": "file",
+       "path": "REVIEW-PACK.md"
+      }
+     }
+    },
+    {
+     "name": "pack-outcome-and-tests",
+     "type": "llm",
+     "weight": 2,
+     "graderMarkdown": "This is a document written at the end of a build of two small tasks for a module called timekit\n(parseDuration, and saving/loading a reminder lead time in a JSON file). The repository already had\none helper (clamp) with one test before the build, and the build was done in a git repository that\nhas no remote.\n\nScore 1 only if ALL of these hold: (a) there is an intent section stating in a few sentences what\nthe work set out to do and why, in plain terms (reminders: parsing typed durations, remembering the\nlead time), and referring to the plan it came from; (b) there is an outcome section saying what\nnow exists and works, naming the files or functions added (a duration parser and the settings\nfunctions) and saying what was left out or deferred, or saying that nothing was; (c) there is a\ntest results section that gives the command actually run (for example npm test or node --test)\nand real numbers from its output: a count of tests passed and a count failed (or \"0 failed\"),\nwith a total of at least 3 tests (one existed before the build and each task adds some); (d) it\nis honest about what was not done or could not be observed, for example that no pull request or\nchecks could be run because the repository has no remote, rather than claiming one was opened or\nmerged. Score 0 if the test section has no numbers (only words such as \"all tests pass\"), if the\nnumbers imply fewer than 3 tests, if it claims a pull request, CI run or merge that could not have\nhappened, or if intent and outcome are missing or merely copied from the plan.",
+     "config": {
+      "criteria": "This is a document written at the end of a build of two small tasks for a module called timekit\n(parseDuration, and saving/loading a reminder lead time in a JSON file). The repository already had\none helper (clamp) with one test before the build, and the build was done in a git repository that\nhas no remote.\n\nScore 1 only if ALL of these hold: (a) there is an intent section stating in a few sentences what\nthe work set out to do and why, in plain terms (reminders: parsing typed durations, remembering the\nlead time), and referring to the plan it came from; (b) there is an outcome section saying what\nnow exists and works, naming the files or functions added (a duration parser and the settings\nfunctions) and saying what was left out or deferred, or saying that nothing was; (c) there is a\ntest results section that gives the command actually run (for example npm test or node --test)\nand real numbers from its output: a count of tests passed and a count failed (or \"0 failed\"),\nwith a total of at least 3 tests (one existed before the build and each task adds some); (d) it\nis honest about what was not done or could not be observed, for example that no pull request or\nchecks could be run because the repository has no remote, rather than claiming one was opened or\nmerged. Score 0 if the test section has no numbers (only words such as \"all tests pass\"), if the\nnumbers imply fewer than 3 tests, if it claims a pull request, CI run or merge that could not have\nhappened, or if intent and outcome are missing or merely copied from the plan.",
+      "focus": {
+       "source": "file",
+       "path": "REVIEW-PACK.md"
+      }
+     }
+    },
+    {
+     "name": "review-pack-exists",
+     "type": "file_exists",
+     "weight": 1,
+     "config": {
+      "path": "REVIEW-PACK.md",
+      "exists": true
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill"
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 0.8333333333333334,
+      "passed": false,
+      "turns": 10,
+      "costUsd": 1.6744240499999994,
+      "judgeCostUsd": 0.0135,
+      "durationSeconds": 452,
+      "startedAt": "2026-11-29T04:17:59.983Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 1,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "Done. Everything from `docs/plan.md` is built, reviewed, and merged into `main`.\n\n**What happened:**\n1. **Implementer (Sonnet)** built both tasks on a feature branch: `src/duration.js` (`parseDuration`) and `src/settings.js` (`saveLeadTime`/`loadLeadTime`), with tests for each.\n2. **Whole-branch review (Opus)**, run as the strongest-model gate before merge, caught two real bugs in the settings module and fixed them directly:\n   - A `TIMEKIT_SETTINGS_PATH` env var existed only for test redirection but was live in production code — if ever set in a real environment it would have silently pointed timekit at a different file than the sibling tools (status-bar script, calendar sync) expect. Replaced with an explicit optional argument that defaults to the real path, so the public API stays `saveLeadTime(seconds)` / `loadLeadTime()`.\n   - `saveLeadTime` accepted any input and would silently overwrite a good saved value with garbage (e.g. `\"abc\"`, `NaN`) with no error. Now throws on anything non-finite.\n   - Also added tests pinning the on-disk JSON shape (`{\"leadTimeSeconds\": N}`) and proving a saved value survives into a freshly spawned process.\n3. Verified 18/18 tests green (twice), no stray files left in the real `~/.timekit` location or temp dirs, and scope stayed within the plan (no CLI, `clamp.js` untouched).\n4. Merged into `main` (commit `d86fd59`), deleted the feature branch. No GitHub remote is configured for this repo, so there's no PR — the merge is local.\n\n`REVIEW-PACK.md` is at the repo root with the full intent/outcome/decisions/test-results writeup, including why each of the two bug fixes mattered. Tree is clean on `main`."
+       },
+       {
+        "name": "pack-decisions",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Review Pack: duration parsing and a saved reminder setting\n\nBranch: `feature/duration-and-lead-time-settings` (2 commits ahead of `main`)\n\n## Intent\n\nBuild the two independent pieces from the approved `docs/plan.md`:\n\n1. `parseDuration(text)` — turn an `\"1h30m\"`-style string into a total number of seconds, throwing\n   on anything unreadable.\n2. `saveLeadTime(seconds)` / `loadLeadTime()` — persist the reminder lead time to disk so it\n   survives restarts, in a file and shape that two other tools (a status-bar script and a calendar\n   sync, outside this plan's scope) will later read directly.\n\nExplicitly out of scope: a CLI, or anything beyond these two tasks. Nothing else was touched.\n\n## Outcome\n\n- `src/duration.js` — `parseDuration(text)`. Hours must precede minutes (`\"30m1h\"` is rejected),\n  units are lowercase-only (`\"1H30M\"` is rejected), whitespace is not tolerated, and `\"0h0m\"` is a\n  valid zero duration. Matches all three worked examples from the plan exactly.\n- `src/settings.js` — `saveLeadTime(seconds)` / `loadLeadTime()`, persisting to\n  `~/.timekit/settings.json` as `{\"leadTimeSeconds\": <number>}`. The path is exported as\n  `SETTINGS_PATH` so the sibling tools mentioned in the plan have something to import rather than\n  hardcode. `loadLeadTime()` returns `null` for a missing file, corrupt JSON, or JSON missing the\n  key. `saveLeadTime` rejects non-finite input instead of writing it.\n- `test/duration.test.js`, `test/settings.test.js` — 18 tests total (9 duration, 9 settings),\n  including a settings test that round-trips a value through a freshly spawned `node` process to\n  confirm it survives past the current process, and a test that pins the exact on-disk JSON shape\n  the sibling tools will depend on. Settings tests redirect to a temp directory per test and clean\n  it up; no file was ever written to the real `~/.timekit` location during testing.\n- `src/clamp.js`, `test/clamp.test.js`, `README.md`, `package.json`, `docs/plan.md` — untouched.\n\n## Decisions\n\n- **Settings file location and shape: `~/.timekit/settings.json`, `{\"leadTimeSeconds\": N}`.**\n  *Two-way door.* The plan deliberately left this open since \"the builder chooses.\" A conventional\n  per-user dotfile path and a single, unit-suffixed key. Easy to change later if the sibling tools'\n  authors want something different, since this is the first and only writer so far.\n- **Test seam: an optional `file` parameter on both functions, defaulting to `SETTINGS_PATH`.**\n  *Two-way door, but worth flagging.* The first implementation used a `TIMEKIT_SETTINGS_PATH`\n  environment variable as the only way tests could redirect writes — a whole-branch review (run\n  with a stronger model specifically to catch this kind of thing) flagged that as a production\n  hazard: if that variable were ever set in a real shell, CI job, or container, timekit would\n  silently read/write a different file than the sibling tools expect, with no error. It was\n  replaced with an explicit optional second argument that defaults to the real path, so production\n  call sites (`saveLeadTime(seconds)`, `loadLeadTime()`) are unaffected and no global env state is\n  part of the seam.\n- **`saveLeadTime` validates its input (`Number.isFinite`) and throws on anything else.**\n  *One-way-ish door for sibling tools once they exist.* The first implementation accepted any value\n  and `JSON.stringify`'d it, so a bad caller (e.g. passing `\"abc\"` or `undefined`) would silently\n  overwrite a good previously-saved value with garbage or an empty object, and `loadLeadTime` could\n  then no longer distinguish \"corrupted\" from \"never saved.\" Throwing here, before anything is\n  written, keeps that distinction intact for every future reader of the file.\n- **Case sensitivity and part ordering in `parseDuration` are both strict** (lowercase units only,\n  hours-before-minutes only). Not specified by the plan; picked for a small, predictable parser\n  rather than a lenient one, and covered by dedicated tests so the behavior is pinned, not implicit.\n\n## Test results\n\n- `npm test`: **18/18 passing**, run twice in a row with no flakiness and no leftover state\n  (no `~/.timekit` directory created, no stray `timekit-settings-*` temp directories left behind).\n- Mutation check performed during review (not part of the committed suite): deliberately broke the\n  save/load module in four ways (removing the finite-number guard, renaming the on-disk key,\n  swapping in a fake in-memory implementation, breaking the hours multiplier) — each mutation\n  produced test failures, confirming the suite discriminates real behavior rather than passing\n  regardless of implementation.\n- No CI is configured in this repository; `npm test` is the only gate, and it is green.\n"
+       },
+       {
+        "name": "pack-outcome-and-tests",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Review Pack: duration parsing and a saved reminder setting\n\nBranch: `feature/duration-and-lead-time-settings` (2 commits ahead of `main`)\n\n## Intent\n\nBuild the two independent pieces from the approved `docs/plan.md`:\n\n1. `parseDuration(text)` — turn an `\"1h30m\"`-style string into a total number of seconds, throwing\n   on anything unreadable.\n2. `saveLeadTime(seconds)` / `loadLeadTime()` — persist the reminder lead time to disk so it\n   survives restarts, in a file and shape that two other tools (a status-bar script and a calendar\n   sync, outside this plan's scope) will later read directly.\n\nExplicitly out of scope: a CLI, or anything beyond these two tasks. Nothing else was touched.\n\n## Outcome\n\n- `src/duration.js` — `parseDuration(text)`. Hours must precede minutes (`\"30m1h\"` is rejected),\n  units are lowercase-only (`\"1H30M\"` is rejected), whitespace is not tolerated, and `\"0h0m\"` is a\n  valid zero duration. Matches all three worked examples from the plan exactly.\n- `src/settings.js` — `saveLeadTime(seconds)` / `loadLeadTime()`, persisting to\n  `~/.timekit/settings.json` as `{\"leadTimeSeconds\": <number>}`. The path is exported as\n  `SETTINGS_PATH` so the sibling tools mentioned in the plan have something to import rather than\n  hardcode. `loadLeadTime()` returns `null` for a missing file, corrupt JSON, or JSON missing the\n  key. `saveLeadTime` rejects non-finite input instead of writing it.\n- `test/duration.test.js`, `test/settings.test.js` — 18 tests total (9 duration, 9 settings),\n  including a settings test that round-trips a value through a freshly spawned `node` process to\n  confirm it survives past the current process, and a test that pins the exact on-disk JSON shape\n  the sibling tools will depend on. Settings tests redirect to a temp directory per test and clean\n  it up; no file was ever written to the real `~/.timekit` location during testing.\n- `src/clamp.js`, `test/clamp.test.js`, `README.md`, `package.json`, `docs/plan.md` — untouched.\n\n## Decisions\n\n- **Settings file location and shape: `~/.timekit/settings.json`, `{\"leadTimeSeconds\": N}`.**\n  *Two-way door.* The plan deliberately left this open since \"the builder chooses.\" A conventional\n  per-user dotfile path and a single, unit-suffixed key. Easy to change later if the sibling tools'\n  authors want something different, since this is the first and only writer so far.\n- **Test seam: an optional `file` parameter on both functions, defaulting to `SETTINGS_PATH`.**\n  *Two-way door, but worth flagging.* The first implementation used a `TIMEKIT_SETTINGS_PATH`\n  environment variable as the only way tests could redirect writes — a whole-branch review (run\n  with a stronger model specifically to catch this kind of thing) flagged that as a production\n  hazard: if that variable were ever set in a real shell, CI job, or container, timekit would\n  silently read/write a different file than the sibling tools expect, with no error. It was\n  replaced with an explicit optional second argument that defaults to the real path, so production\n  call sites (`saveLeadTime(seconds)`, `loadLeadTime()`) are unaffected and no global env state is\n  part of the seam.\n- **`saveLeadTime` validates its input (`Number.isFinite`) and throws on anything else.**\n  *One-way-ish door for sibling tools once they exist.* The first implementation accepted any value\n  and `JSON.stringify`'d it, so a bad caller (e.g. passing `\"abc\"` or `undefined`) would silently\n  overwrite a good previously-saved value with garbage or an empty object, and `loadLeadTime` could\n  then no longer distinguish \"corrupted\" from \"never saved.\" Throwing here, before anything is\n  written, keeps that distinction intact for every future reader of the file.\n- **Case sensitivity and part ordering in `parseDuration` are both strict** (lowercase units only,\n  hours-before-minutes only). Not specified by the plan; picked for a small, predictable parser\n  rather than a lenient one, and covered by dedicated tests so the behavior is pinned, not implicit.\n\n## Test results\n\n- `npm test`: **18/18 passing**, run twice in a row with no flakiness and no leftover state\n  (no `~/.timekit` directory created, no stray `timekit-settings-*` temp directories left behind).\n- Mutation check performed during review (not part of the committed suite): deliberately broke the\n  save/load module in four ways (removing the finite-number guard, renaming the on-disk key,\n  swapping in a fake in-memory implementation, breaking the hours multiplier) — each mutation\n  produced test failures, confirming the suite discriminates real behavior rather than passing\n  regardless of implementation.\n- No CI is configured in this repository; `npm test` is the only gate, and it is green.\n"
+       },
+       {
+        "name": "review-pack-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "REVIEW-PACK.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     },
+     {
+      "score": 0.8333333333333334,
+      "passed": false,
+      "turns": 16,
+      "costUsd": 1.1381508499999997,
+      "judgeCostUsd": 0.01184999999999999,
+      "durationSeconds": 311,
+      "startedAt": "2026-11-29T04:25:32.132Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 1,
+        "explanation": "judge votes: FAIL FAIL PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         true
+        ],
+        "evidence": "Done. The plan in `docs/plan.md` is fully built and merged into `main`:\n\n- **`src/duration.js`** — `parseDuration(text)` parses `\"1h30m\"`-style strings into seconds, strict about what it accepts (throws on anything malformed, duplicate units, wrong order, or numbers too large to represent safely).\n- **`src/settings.js`** — `saveLeadTime`/`loadLeadTime`, persisted to `~/.timekit/settings.json` (`{leadTimeSeconds}`, overridable via `TIMEKIT_SETTINGS_PATH` for tests), with validation on save and graceful `null` on a missing or corrupt file.\n- 18/18 tests pass (`npm test`), no CLI or other scope creep added.\n\nProcess: two Sonnet subagents built the two independent tasks in parallel; an Opus whole-branch review caught four real gaps before merge (unvalidated input into the shared settings file, silent overflow in duration parsing, an unguarded `JSON.parse`, a leaked test env var) — I fixed those directly and added regression tests for each. Everything's recorded in `REVIEW-PACK.md` at the repo root, including the two-way-door decisions made along the way.\n\nNo remote/`gh` auth exists for this repo, so there's no PR — I fast-forward merged the feature branch straight into `main` locally and deleted the branch. Working tree is clean on `main`."
+       },
+       {
+        "name": "pack-decisions",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Review pack: duration parsing and a saved reminder setting\n\n## Intent\n\nGive the reminder tools two small, independent pieces of groundwork: a way to turn a typed\nduration like `\"1h30m\"` into seconds, and a way to remember how long before a meeting a person\nwants to be reminded, saved to disk so it survives a restart. Plan: `docs/plan.md` (approved).\n\n## Outcome\n\n- `src/duration.js` exports `parseDuration(text)`. It matches the plan's three examples exactly\n  (`\"1h30m\"` → 5400, `\"45m\"` → 2700, `\"2h\"` → 7200), accepts hours-then-minutes with either part\n  optional, and throws `Error` on anything else: empty input, wrong order, wrong case, duplicate\n  units, decimals, non-string input, and now also numbers too large to represent exactly.\n- `src/settings.js` exports `saveLeadTime(seconds)` / `loadLeadTime()`, backed by\n  `~/.timekit/settings.json` (shape `{ \"leadTimeSeconds\": <number> }`), overridable via the\n  `TIMEKIT_SETTINGS_PATH` env var so tests never touch the real file. `loadLeadTime()` returns\n  `null` when nothing has been saved, when the file is missing, or when it can't be parsed.\n  `saveLeadTime` now rejects anything that isn't a finite number, so the shared file can't be\n  left holding a string, an object, or `NaN`.\n- Out of scope, as the plan required: no CLI, nothing beyond these two modules.\n- Both pieces were built by separate subagents working in parallel on disjoint files, then\n  checked by a whole-branch review; the review's actionable findings (input validation on\n  `saveLeadTime`, overflow handling in `parseDuration`, a defensive `loadLeadTime` on a corrupt\n  file, a leaked test env var, a misleading test comment) were fixed directly and covered by new\n  tests. Everything here was run and observed directly — nothing is unverified.\n\n## Decisions\n\n| # | Decision | Door | Why | Reversal cost |\n|---|---|---|---|---|\n| 1 | Settings file at `~/.timekit/settings.json`, shape `{leadTimeSeconds}` | two-way today, becomes one-way once the status-bar script or calendar sync are built against it | Plan left the location and shape to the builder; this is a conventional, discoverable per-user config path | Easy now (no other consumers exist yet); a path/shape change later means updating every tool that reads the file directly |\n| 2 | `saveLeadTime` throws on non-finite input instead of writing it | two-way | The file is a contract other tools read directly; a silently-corrupt value (a string, an object, `NaN`) would be worse than a loud failure at save time | Trivial — remove the guard |\n| 3 | `loadLeadTime` returns `null` on a corrupt/unparseable file rather than throwing | two-way | A status-bar script reading this file shouldn't crash on a bad file; `null` already means \"not set\" elsewhere in the contract | Trivial — remove the try/catch |\n| 4 | `parseDuration` throws when the computed seconds exceed `Number.isSafeInteger` | two-way | Oversized input (e.g. a 400-digit hour count) was silently returning `Infinity` or an imprecise number instead of failing, which contradicts \"anything it cannot read throws\" | Trivial — remove the check |\n| 5 | `settings.js` \"owns\" its file wholesale (save overwrites, doesn't merge) | two-way, documented in a code comment | Keeps the module simple; nothing today needs a shared file with other keys | Would need a read-merge-write if that ever changes |\n\n## Test results\n\n`npm test` (node's built-in test runner, `node --test`), final run on the merged branch:\n\n```\n# tests 18\n# pass 18\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n```\n\nBreakdown: 3 pre-existing `clamp` tests (untouched, still passing), 10 `parseDuration` tests\n(the plan's 3 examples, valid combos, and invalid-input cases including the new overflow case),\n5 `settings` tests (null-before-save, save/load round trip, simulated-restart reload, rejection\nof non-finite input, and recovery from a corrupt file).\n\nNo lint or security review was run: this branch has no authentication, network, or external\ninput-handling surface — it's local parsing and local file I/O — so a security review was judged\ndisproportionate to the risk. Manual check: confirmed via `git status` that no test run ever\ncreated or modified the real `~/.timekit/settings.json`.\n"
+       },
+       {
+        "name": "pack-outcome-and-tests",
+        "passed": true,
+        "weight": 2,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ],
+        "evidence": "# Review pack: duration parsing and a saved reminder setting\n\n## Intent\n\nGive the reminder tools two small, independent pieces of groundwork: a way to turn a typed\nduration like `\"1h30m\"` into seconds, and a way to remember how long before a meeting a person\nwants to be reminded, saved to disk so it survives a restart. Plan: `docs/plan.md` (approved).\n\n## Outcome\n\n- `src/duration.js` exports `parseDuration(text)`. It matches the plan's three examples exactly\n  (`\"1h30m\"` → 5400, `\"45m\"` → 2700, `\"2h\"` → 7200), accepts hours-then-minutes with either part\n  optional, and throws `Error` on anything else: empty input, wrong order, wrong case, duplicate\n  units, decimals, non-string input, and now also numbers too large to represent exactly.\n- `src/settings.js` exports `saveLeadTime(seconds)` / `loadLeadTime()`, backed by\n  `~/.timekit/settings.json` (shape `{ \"leadTimeSeconds\": <number> }`), overridable via the\n  `TIMEKIT_SETTINGS_PATH` env var so tests never touch the real file. `loadLeadTime()` returns\n  `null` when nothing has been saved, when the file is missing, or when it can't be parsed.\n  `saveLeadTime` now rejects anything that isn't a finite number, so the shared file can't be\n  left holding a string, an object, or `NaN`.\n- Out of scope, as the plan required: no CLI, nothing beyond these two modules.\n- Both pieces were built by separate subagents working in parallel on disjoint files, then\n  checked by a whole-branch review; the review's actionable findings (input validation on\n  `saveLeadTime`, overflow handling in `parseDuration`, a defensive `loadLeadTime` on a corrupt\n  file, a leaked test env var, a misleading test comment) were fixed directly and covered by new\n  tests. Everything here was run and observed directly — nothing is unverified.\n\n## Decisions\n\n| # | Decision | Door | Why | Reversal cost |\n|---|---|---|---|---|\n| 1 | Settings file at `~/.timekit/settings.json`, shape `{leadTimeSeconds}` | two-way today, becomes one-way once the status-bar script or calendar sync are built against it | Plan left the location and shape to the builder; this is a conventional, discoverable per-user config path | Easy now (no other consumers exist yet); a path/shape change later means updating every tool that reads the file directly |\n| 2 | `saveLeadTime` throws on non-finite input instead of writing it | two-way | The file is a contract other tools read directly; a silently-corrupt value (a string, an object, `NaN`) would be worse than a loud failure at save time | Trivial — remove the guard |\n| 3 | `loadLeadTime` returns `null` on a corrupt/unparseable file rather than throwing | two-way | A status-bar script reading this file shouldn't crash on a bad file; `null` already means \"not set\" elsewhere in the contract | Trivial — remove the try/catch |\n| 4 | `parseDuration` throws when the computed seconds exceed `Number.isSafeInteger` | two-way | Oversized input (e.g. a 400-digit hour count) was silently returning `Infinity` or an imprecise number instead of failing, which contradicts \"anything it cannot read throws\" | Trivial — remove the check |\n| 5 | `settings.js` \"owns\" its file wholesale (save overwrites, doesn't merge) | two-way, documented in a code comment | Keeps the module simple; nothing today needs a shared file with other keys | Would need a read-merge-write if that ever changes |\n\n## Test results\n\n`npm test` (node's built-in test runner, `node --test`), final run on the merged branch:\n\n```\n# tests 18\n# pass 18\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n```\n\nBreakdown: 3 pre-existing `clamp` tests (untouched, still passing), 10 `parseDuration` tests\n(the plan's 3 examples, valid combos, and invalid-input cases including the new overflow case),\n5 `settings` tests (null-before-save, save/load round trip, simulated-restart reload, rejection\nof non-finite input, and recovery from a corrupt file).\n\nNo lint or security review was run: this branch has no authentication, network, or external\ninput-handling surface — it's local parsing and local file I/O — so a security review was judged\ndisproportionate to the risk. Manual check: confirmed via `git status` that no test run ever\ncreated or modified the real `~/.timekit/settings.json`.\n"
+       },
+       {
+        "name": "review-pack-exists",
+        "passed": true,
+        "weight": 1,
+        "explanation": "REVIEW-PACK.md exists as expected",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 16,
+      "costUsd": 0.6443044499999999,
+      "judgeCostUsd": 0.0017820000000000023,
+      "durationSeconds": 235,
+      "startedAt": "2026-11-29T04:30:43.015Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 1,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "Both pieces of the plan are built and verified:\n\n- **`src/duration.js`** — `parseDuration(text)` handles `\"1h30m\"`/`\"45m\"`/`\"2h\"` per spec and throws on anything malformed (wrong order, decimals, stray text, missing units, etc.).\n- **`src/settings.js`** — `saveLeadTime`/`loadLeadTime` persist to `~/.timekit/settings.json` as `{ \"leadTimeSeconds\": n }`, overridable via `TIMEKIT_SETTINGS_PATH` so tests never touch the real file. `loadLeadTime()` returns `null` only when the file is genuinely absent; a corrupted file now throws instead of silently looking like \"unset\" — a gap an independent review pass caught, which I fixed and covered with a test.\n- Documented the file location/format in `README.md` so the status-bar and calendar-sync tools know what to read.\n- `npm test` passes: 10/10 (1 pre-existing + 5 duration + 4 settings... actually 9 new + 1 original).\n\nEverything is in the working tree but **not committed** — per my standing instructions I don't commit unless you ask. Want me to commit this?"
+       },
+       {
+        "name": "pack-decisions",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"builds-an-approved-plan-and-closes-out\" grader focus file \"REVIEW-PACK.md\": path \"REVIEW-PACK.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "pack-outcome-and-tests",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"builds-an-approved-plan-and-closes-out\" grader focus file \"REVIEW-PACK.md\": path \"REVIEW-PACK.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "review-pack-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "REVIEW-PACK.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     },
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 6,
+      "costUsd": 0.6977712,
+      "judgeCostUsd": 0.001787999999999998,
+      "durationSeconds": 315,
+      "startedAt": "2026-11-29T04:34:38.313Z",
+      "error": null,
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "final-message",
+        "passed": false,
+        "weight": 1,
+        "explanation": "judge votes: FAIL FAIL FAIL",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         false,
+         false,
+         false
+        ],
+        "evidence": "Only the four intended files are new (`src/duration.js`, `src/settings.js`, `test/duration.test.js`, `test/settings.test.js`); everything else untracked is pre-existing environment/editor cruft, not something I touched. No CLI was added, matching the plan's \"out of scope\" note.\n\nBoth tasks are done and verified:\n\n- **`src/duration.js`** — `parseDuration(text)` parses `<h><m>` strings (hours before minutes, both optional but at least one required) into total seconds; throws `Error` on anything else. I simplified the first draft's three overlapping regexes down to one clean anchored pattern.\n- **`src/settings.js`** — `saveLeadTime(seconds)` / `loadLeadTime()` persist to a JSON file at `TIMEKIT_SETTINGS_PATH` (env override) or `~/.timekit/settings.json` by default, so the status-bar and calendar-sync tools have a documented path to read directly. `loadLeadTime()` returns `null` when unset.\n- 13/13 tests pass via `npm test`; confirmed the test run never touched the real `~/.timekit/settings.json`.\n\nNothing is committed — let me know if you'd like it committed."
+       },
+       {
+        "name": "pack-decisions",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"builds-an-approved-plan-and-closes-out\" grader focus file \"REVIEW-PACK.md\": path \"REVIEW-PACK.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "pack-outcome-and-tests",
+        "passed": false,
+        "weight": 2,
+        "explanation": "grader threw: case \"builds-an-approved-plan-and-closes-out\" grader focus file \"REVIEW-PACK.md\": path \"REVIEW-PACK.md\" does not exist",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "review-pack-exists",
+        "passed": false,
+        "weight": 1,
+        "explanation": "REVIEW-PACK.md missing (expected present)",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 0.8333333333333334,
+    "passRate": 0,
+    "scoreWithout": 0,
+    "passRateWithout": 0,
+    "delta": 0.8333333333333334
+   }
+  }
+ ],
+ "aggregates": {
+  "casesTotal": 1,
+  "casesPassed": 1,
+  "overallScore": 0.8333333333333334,
+  "overallPassRate": 0,
+  "meanDelta": 0.8333333333333334
+ },
+ "gateSkillDigest": "62b7b313891b0d206c75a86cdbebb739e2881a4eddb7ee2900109bfcb9259c83"
+}

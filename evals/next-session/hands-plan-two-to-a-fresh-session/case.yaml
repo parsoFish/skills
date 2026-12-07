@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: hands-plan-two-to-a-fresh-session
+description: Asked to hand the next plan to a fresh session on a stronger model, the agent writes a brief at the repo root with a proof-backed list of finished work, the next plan as the work with a done bar, a read-first list, and the tree state, without pasting the standing rules, and tells the person the exact command and one-line prompt to start the new session since no launcher exists.
+context:
+  scaffold_script: fixture.sh

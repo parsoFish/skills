@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fan-out plan</title>
+<style>
+:root { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --line:#e1e0d9; --axis:#c3c2b7; --accent:#2a78d6; --bad:#d03b3b;
+  --cheap:#1baf7a; --mid:#eda100; --strong:#6250d6; }
+@media (prefers-color-scheme: dark) { :root { --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --line:#2c2c2a; --axis:#383835; --accent:#3987e5; --bad:#e66767;
+  --cheap:#199e70; --mid:#c98500; --strong:#9085e9; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:980px; margin:0 auto; padding:20px 20px 110px; }
+h1 { font-size:21px; margin:0 0 4px; } .muted { color:var(--muted); font-size:13px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+.slice { border-left:6px solid var(--tier); display:grid; grid-template-columns:1fr auto; gap:8px 14px; }
+.slice .fields { display:grid; grid-template-columns:110px 1fr; gap:6px 10px; align-items:start; }
+label { font-size:12px; font-weight:650; color:var(--ink2); text-transform:uppercase; letter-spacing:.04em; padding-top:6px; }
+input, textarea, select { width:100%; font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--axis); border-radius:6px; background:var(--page); color:var(--ink); }
+textarea { resize:vertical; }
+.tools { display:flex; flex-direction:column; gap:6px; }
+button { font:inherit; font-size:13px; padding:6px 12px; border-radius:6px; border:1px solid var(--axis); background:var(--surface); color:var(--ink); cursor:pointer; }
+button:hover { border-color:var(--ink2); } button:disabled { opacity:.5; cursor:default; }
+button.go { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:650; }
+.tier { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; color:#fff; background:var(--tier); }
+.flow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
+.flow span.box { padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--page); }
+.bar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--axis); padding:10px 20px; display:flex; gap:10px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
+#status { margin-right:auto; font-size:13px; color:var(--muted); } #status.err { color:var(--bad); }
+@media (max-width:640px) { .slice { grid-template-columns:1fr; } .tools { flex-direction:row; flex-wrap:wrap; } .slice .fields { grid-template-columns:1fr; } }
+</style></head>
+<body>
+<main>
+  <h1 id="question">Fan-out plan</h1>
+  <p class="muted" id="corpus"></p>
+  <div class="card"><div class="flow" id="flow"></div>
+    <p class="muted">Edit anything below; it saves as you type. Move, remove or add slices. Then <b>Ask for changes</b> to send the plan back with your notes, or <b>Kick off</b> to start it as it stands.</p></div>
+  <div id="slices"></div>
+  <button id="add">+ Add a slice</button>
+  <div class="card">
+    <div class="slice" style="--tier:var(--strong)"><div class="fields">
+      <label>Refute</label><textarea data-path="refute.brief" rows="2"></textarea>
+      <label>Writer</label><input data-path="writer.output">
+      <label>Notes</label><textarea data-path="notes" rows="3" placeholder="Anything about the whole plan: what to add, drop, merge, or keep out of scope"></textarea>
+    </div></div>
+  </div>
+</main>
+<div class="bar"><span id="status">loading…</span><button id="changes">Ask for changes</button><button id="kickoff" class="go">Kick off</button></div>
+<script>
+(() => {
+  const TIERS = ['cheap', 'mid', 'strong'];
+  const FIELDS = [['title', 'Title', 'input'], ['reads', 'Reads', 'textarea'], ['angle', 'Angle', 'textarea'], ['output', 'Writes to', 'input'], ['note', 'Your note', 'textarea']];
+  let plan = null;
+  let timer = null;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const status = (text, err = false) => { const el = $('#status'); el.textContent = text; el.className = err ? 'err' : ''; };
+  const get = (obj, p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+  const set = (obj, p, v) => { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((o, k) => (o[k] ??= {}), obj); t[last] = v; };
+  const slug = (s, i) => (String(s || `slice-${i + 1}`).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `slice-${i + 1}`).slice(0, 60);
+
+  async function call(method, url, body) {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `${res.status}`);
+    return data;
+  }
+  const save = () => { clearTimeout(timer); timer = setTimeout(async () => {
+    try { await call('PUT', '/api/draft', plan); status(`saved ${new Date().toLocaleTimeString()}`); } catch (e) { status(`not saved: ${e.message}`, true); }
+  }, 400); };
+
+  function render() {
+    $('#question').textContent = plan.question || 'Fan-out plan';
+    $('#corpus').textContent = plan.corpus || '';
+    const readers = plan.slices.map((s) => `<span class="box" style="border-left:4px solid var(--${TIERS.includes(s.model) ? s.model : 'mid'})" title="${esc(s.reads)}">${esc(s.title || s.id)} <span class="muted">${esc(s.model)}</span></span>`).join('');
+    $('#flow').innerHTML = `<span style="display:flex;flex-wrap:wrap;gap:6px">${readers}</span> → <span class="box">refute pass</span> → <span class="box">one writer</span> → <span class="box">report with rulings</span>`;
+    $('#slices').innerHTML = plan.slices.map((s, i) => `
+      <section class="card slice" style="--tier:var(--${TIERS.includes(s.model) ? s.model : 'mid'})" data-i="${i}">
+        <div class="fields">
+          <label>Slice ${i + 1}</label><div><span class="tier">${esc(s.model)}</span> <span class="muted">${esc(s.id)}</span></div>
+          ${FIELDS.map(([k, l, t]) => `<label>${l}</label>${t === 'input' ? `<input data-k="${k}" value="${esc(s[k])}">` : `<textarea data-k="${k}" rows="2">${esc(s[k])}</textarea>`}`).join('')}
+          <label>Model</label><select data-k="model">${TIERS.map((t) => `<option ${t === s.model ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        </div>
+        <div class="tools">
+          <button data-act="up" ${i === 0 ? 'disabled' : ''}>Move up</button>
+          <button data-act="down" ${i === plan.slices.length - 1 ? 'disabled' : ''}>Move down</button>
+          <button data-act="remove" ${plan.slices.length === 1 ? 'disabled' : ''}>Remove</button>
+        </div>
+      </section>`).join('');
+    document.querySelectorAll('[data-path]').forEach((el) => { el.value = get(plan, el.dataset.path) ?? ''; });
+  }
+
+  $('#slices').addEventListener('input', (e) => {
+    const card = e.target.closest('[data-i]'); const k = e.target.dataset.k; if (!card || !k) return;
+    const i = Number(card.dataset.i);
+    plan.slices[i] = { ...plan.slices[i], [k]: e.target.value };
+    if (k === 'model') render();
+    save();
+  });
+  $('#slices').addEventListener('click', (e) => {
+    const act = e.target.dataset.act; if (!act) return;
+    const i = Number(e.target.closest('[data-i]').dataset.i);
+    const s = [...plan.slices];
+    if (act === 'up') [s[i - 1], s[i]] = [s[i], s[i - 1]];
+    if (act === 'down') [s[i + 1], s[i]] = [s[i], s[i + 1]];
+    if (act === 'remove') s.splice(i, 1);
+    plan = { ...plan, slices: s }; render(); save();
+  });
+  document.querySelectorAll('[data-path]').forEach((el) => el.addEventListener('input', () => { set(plan, el.dataset.path, el.value); save(); }));
+  $('#add').onclick = () => {
+    const n = plan.slices.length;
+    const ids = new Set(plan.slices.map((s) => s.id));
+    let id = slug('new-slice', n); for (let k = 2; ids.has(id); k++) id = `new-slice-${k}`;
+    plan = { ...plan, slices: [...plan.slices, { id, title: 'New slice', reads: '', angle: '', model: 'cheap', output: `fanout/${id}.md`, note: '' }] };
+    render(); save();
+  };
+  const finish = (kind, label) => async () => {
+    clearTimeout(timer);
+    try {
+      await call('POST', `/api/${kind}`, plan);
+      document.querySelectorAll('button, input, textarea, select').forEach((el) => { el.disabled = true; });
+      status(`${label}. You can close this page; the agent has it.`);
+    } catch (e) { status(`${label} failed: ${e.message}`, true); }
+  };
+  $('#kickoff').onclick = finish('kickoff', 'Kicked off');
+  $('#changes').onclick = finish('changes', 'Sent back for changes');
+
+  call('GET', '/api/draft').then((d) => { plan = d; render(); status('loaded'); }).catch((e) => status(`could not load the plan: ${e.message}`, true));
+})();
+</script>
+</body></html>
