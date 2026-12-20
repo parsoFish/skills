@@ -23,11 +23,11 @@ setsid nohup node scripts/gate.mjs --all --force > /tmp/gate-$(date +%s).log 2>&
 Never run `node scripts/gate.mjs` in the foreground and never omit `setsid nohup`. Note the log
 path it printed (or the PID) before moving on.
 
-## 3. Poll, never block
+## 3. Wait for the verdict without blocking
 
-Poll the log file every 15–30 seconds for one of the verdict lines (`gate: PASS`,
-`gate: DETERMINISTIC ONLY`, `gate: FAIL <step>`). Do not use a single long blocking wait — check,
-report progress if asked, check again. A full agentic run can take 20–30 minutes.
+Watch the log for one of the verdict lines (`gate: PASS`, `gate: DETERMINISTIC ONLY`,
+`gate: FAIL <step>`) with a background monitor or spaced checks, never one long foreground wait.
+A full agentic run can take 20–30 minutes; report progress if asked.
 
 ## 4. On a `HARNESS:` line, fix and restart
 

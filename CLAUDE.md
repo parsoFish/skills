@@ -17,15 +17,16 @@ Node 22, no runtime dependencies, MIT. `AGENTS.md` points here; there is no seco
     .github/ISSUE_TEMPLATE/                        the work queue's issue forms
     tools.json                                     exact pins: likec4, dependency-cruiser, claude-code (bump by hand, never ranges)
 
-## The loop — every change, no exceptions
+## The loop — for every change to this repository
 
-1. Pick work: `gh issue list --label agent-ready`. Nothing ready? Ask; do not invent scope.
+1. When no task was given, pick work: `gh issue list --label agent-ready`. Nothing ready? Ask; do not invent scope.
 2. Branch: `git checkout -b <type>/<slug>`. Never commit on `main` — it is protected.
 3. Change the skill. A script and its `*.test.mjs` land in the same commit. Test first.
 4. Eval case: every skill needs at least one case with a `tool_used: Skill` grader AND at least
    one scored outcome grader. Lint fails without the first; the delta is 0 without the second.
 5. `npm run gate:quick` while iterating — deterministic only, spends nothing, NOT a merge gate.
-6. `npm run gate` when done, detached (below); then `npm run report`; commit `evals/` with the change.
+6. `npm run gate` when done, detached (below); then `npm run report`. Once it passes, commit `evals/` as its own
+   commit on the same branch (the `gate-run` skill has the steps).
 7. Version: any change under `skills/` bumps `plugin.json` (`npm run release:bump -- patch`)
    and adds a `CHANGELOG.md` line under `## Unreleased`. CI's `attested` job fails the PR without both.
 8. PR: `gh pr create --fill --body-file evals/REPORT.md`, then `gh pr checks --watch`.
