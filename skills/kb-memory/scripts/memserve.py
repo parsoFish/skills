@@ -145,7 +145,12 @@ class Server:
                         return self.reply(400, mem.error(i, -32020, "Header mismatch: MCP-Protocol-Version, Mcp-Method and Mcp-Name must match the body"))
                 r, status = mem.safely(m, modern); self.reply(status, r)
 
-        srv = ThreadingHTTPServer((host, port), H); srv.daemon_threads = True
+        class Many(ThreadingHTTPServer):
+            daemon_threads = True; request_queue_size = 128       # the default of 5 drops connections when several agents start together
+            def handle_error(self, request, address):
+                if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)): super().handle_error(request, address)       # a client hanging up is not news
+
+        srv = Many((host, port), H)
         print(f"Memory at http://{host}:{srv.server_port}/mcp" + (", token needed" if token else ""), file=sys.stderr, flush=True)
         try: srv.serve_forever()
         except KeyboardInterrupt: pass

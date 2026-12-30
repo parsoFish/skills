@@ -57,6 +57,11 @@ test('web pages, strangers and junk are turned away, and it keeps running', asyn
   assert.equal((await s.send('', auth, 'GET')).status, 405); assert.equal((await s.send(m, auth)).status, 200);
 });
 
+test('many agents at once all get an answer, and no proposal is lost', async t => {
+  const s = await serve(t); const rs = await Promise.all(Array.from({ length: 60 }, (_, i) => i % 2 ? s.call('recall', { query: 'kiln' }) : s.call('remember', { title: `Topic ${i}`, text: `alpha${i} beta${i} gamma${i}` })));
+  assert.ok(rs.every(r => r.status === 200 && !r.body.result.isError)); assert.equal(readdirSync(join(s.d, 'm/inbox')).length, 30);
+});
+
 test('stdio answers one line per request', t => {
   const d = mkdtempSync(join(tmpdir(), 'mio-')); t.after(() => rmSync(d, { recursive: true, force: true })); spawnSync('python3', [MEM, 'init', d]);
   const r = spawnSync('python3', [MEM, 'serve', '--home', d], { input: '{"jsonrpc":"2.0","id":1,"method":"server/discover"}\nnope\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n', encoding: 'utf8' });

@@ -122,7 +122,9 @@ class Memory:
         db = sqlite3.connect(":memory:", check_same_thread=False)
         db.execute("create virtual table s using fts5(id unindexed, title, heading, body, line unindexed, tokenize='porter unicode61')")
         for p, _, _ in now:
-            t = (self.root / p).read_text(encoding="utf8", errors="replace"); d, body = front(t); skip = t[:len(t) - len(body)].count("\n"); head = ""; buf = []; start = skip + 1; fence = False
+            try: t = (self.root / p).read_text(encoding="utf8", errors="replace")
+            except OSError: continue
+            d, body = front(t); skip = t[:len(t) - len(body)].count("\n"); head = ""; buf = []; start = skip + 1; fence = False
             title = str(d.get("title") or next((m[1] for m in [re.search(r"^#\s+(.+)", body, re.M)] if m), Path(p).stem.replace("-", " ")))
             def put():
                 if "".join(buf).strip(): db.execute("insert into s values(?,?,?,?,?)", (p, title, head, "\n".join(buf), start))
@@ -147,7 +149,9 @@ class Memory:
             if id not in best or b * rank[place] < best[id]["score"]: best[id] = dict(id=id, title=title, section=head, line=line, excerpt=squash(re.sub(r"\[\^[^\]]+\]", "", snip)), score=b * rank[place])
         out = []
         for r in sorted(best.values(), key=lambda r: r["score"]):
-            p = self.page(r["id"]); t, why, bad = self.trust(p)
+            try: p = self.page(r["id"])
+            except (Refused, OSError): continue       # settled by somebody a moment ago
+            t, why, bad = self.trust(p)
             if t == "RETIRED": continue        # still on disk, never an answer
             r.update(trust=t, why=why, changed=[dict(claim=x["claim"], detail=x["detail"]) for x in bad], as_of=str(p["front"].get("accepted") or p["front"].get("captured") or "")); r.pop("score"); out.append(r)
             if len(out) == n: break
