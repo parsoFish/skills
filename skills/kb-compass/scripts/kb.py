@@ -94,12 +94,14 @@ class Home:
         if k not in cache: cache[k] = f.read_text(encoding="utf8", errors="replace")
         return cache[k], None
 
-    def moved(self, name, quote):
+    def moved(self, name, path, quote):
         """Files get renamed more often than facts change, so look for the same words elsewhere."""
         base = self.folders().get(name or "home")
         if len(squash(quote)) < 12 or not K.have_git(): return None
         o = K.git(base, "grep", "-I", "-l", "-F", "--untracked", "-e", quote).stdout.splitlines()
-        return f"{name or 'home'}:{o[0]}" if len(o) == 1 else None
+        same = [x for x in o if Path(x).name == Path(path.strip()).name]      # a moved file usually keeps its name
+        hit = o if len(o) == 1 else same
+        return f"{name or 'home'}:{hit[0]}" if len(hit) == 1 else None
 
     def verify(self, path):
         text = (self.root / path).read_text(encoding="utf8", errors="replace"); out = []
@@ -112,7 +114,7 @@ class Home:
             else:
                 src, err = self.source_text(q[1], q[2]); want = squash(q[3])
                 if err:
-                    at = self.moved(q[1], q[3]) if err == "file is gone" else None
+                    at = self.moved(q[1], q[2], q[3]) if err == "file is gone" else None
                     r.update(status="moved", detail=f"file is gone, but the same words are in {at}") if at else r.update(status="gone", detail=err)
                 elif holds(want, squash(src)): r.update(status="backed")
                 else:

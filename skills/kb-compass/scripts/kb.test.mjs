@@ -42,6 +42,13 @@ test('evidence that moved to another file is reported as moved', t => {
   const [r] = k.json('verify'); assert.equal(r.status, 'moved'); assert.match(r.detail, /src\/b\.py/);
 });
 
+test('a moved file is found by its name when a lockfile repeats the same words', t => {
+  const k = setup(t); k.note('# L\nName.[^1]\n\n[^1]: worker:src/a.py "NAME = "nightly worker""\n');
+  mkdirSync(join(k.w, 'app')); renameSync(join(k.w, 'src/a.py'), join(k.w, 'app/a.py'));
+  writeFileSync(join(k.w, 'lock.txt'), 'NAME = "nightly worker"\n');
+  const [r] = k.json('verify'); assert.equal(r.status, 'moved'); assert.match(r.detail, /app\/a\.py/);
+});
+
 test('a capture is searchable at once and leaves search when done', t => {
   const k = setup(t); k.run('add', 'Widgets need a retry budget', '--source', 'chat "x"');
   assert.equal(k.json('find', 'retry budget')[0].trust, 'UNSORTED');

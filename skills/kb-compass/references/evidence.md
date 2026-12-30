@@ -32,7 +32,7 @@ Priority beat the original map in all 13 repositories.
 Notes tie facts to the exact words in a source, and the check asks whether those words are still there. Tested on 10 repositories (Scrapy, FastAPI, Traefik, Prometheus, Django, Celery, Node.js, Loki, Argo CD, Airflow): 10,958 random lines from code files their docs mention, each compared with the same file a year later.
 
 - 3,758 lines were in files that had changed. In 92% of cases [90, 95], averaged by repository, the line itself was intact. Flagging every file change would mean roughly 11 alerts for each one where the quoted words really changed.
-- 3,543 lines (32%) were in files that had been moved or deleted, mostly in FastAPI, Airflow and Argo CD. The check therefore looks for the same words elsewhere and reports `moved` if exactly one file has them. How often that succeeds was not measured.
+- 3,543 lines (32%) were in files that had been moved or deleted, mostly in FastAPI, Airflow and Argo CD. The check therefore looks for the same words elsewhere and reports `moved` if exactly one file has them, or exactly one with the same file name. How often that succeeds was not measured.
 
 What it can't tell you: words can stay the same while behaviour changes elsewhere, and a quote can fail to support the claim in the first place. `BACKED` means the evidence is still there, not that the claim is true.
 
