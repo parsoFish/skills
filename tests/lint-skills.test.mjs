@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lintSkill, lintForbidden, matchesExcludePath, parseFrontmatter, LIMITS } from '../scripts/lint-skills.mjs';
+import { lintSkill, lintForbidden, matchesExcludePath, parseFrontmatter, LIMITS, lintFlagClaims } from '../scripts/lint-skills.mjs';
 
 function skill(name, fm, body = '# x\n', withEval = true) {
   const root = mkdtempSync(join(tmpdir(), 'repo-'));
@@ -90,4 +90,14 @@ test('lintForbidden excludes generated evidence/report paths via lint.config.jso
   const errs = lintForbidden(root, config);
   assert.equal(errs.length, 1);
   assert.match(errs[0], /evals\/architecture\/c1\/prompt\.md/);
+});
+
+test('documented flags are checked against Python scripts as well as .mjs', () => {
+  const dir = join(mkdtempSync(join(tmpdir(), 'lint-py-')), 'demo');
+  mkdirSync(join(dir, 'scripts'), { recursive: true });
+  writeFileSync(join(dir, 'SKILL.md'), 'Run `demo.py --real` or `demo.py --ghost`.\n');
+  writeFileSync(join(dir, 'scripts', 'demo.py'), 'p.add_argument("--real")\n');
+  const errors = lintFlagClaims(dir, {});
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /--ghost/);
 });

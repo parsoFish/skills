@@ -4,6 +4,10 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 
 ## Unreleased
 
+## 0.2.5 — 2026-12-30
+- feat(kb-compass): new skill — searches, answers from and maintains a knowledge base, from one person's notes across linked workspaces to a docs folder or wiki export. Results carry trust labels, saved facts are checked against the exact words in their source, and pages are ranked for review by a score back-tested on 13 open-source projects. First Python skill: standard library only, with Node tests beside every script.
+- fix(lint): the documented-flag check reads `.py` scripts as well as `.mjs`, so a Python skill's flags are verified instead of all being reported as missing.
+
 ## 0.2.4 — 2026-11-15
 - fix(skill-dev): adds the "When not to use" section its own step 3 requires of every skill (found by the gate's structural review), and says that what a script handles belongs in references, never in the description or a step, and command placeholders are written without angle brackets.
 - feat(redesign): new skill — plans the redesign of an existing application in five reviewed stages (PRD; architecture then specs; wireframes; mocked MVP; build plan and hand-off packet), each round ending at a local review page; its kit scaffolds, builds, serves and checks the pages, saves the person's answers on Finish, and records decisions. Refined from its first end-to-end use: pages open on a picture and the question, lock pages are a diff, settled asks are never re-asked, Finish releases the wait, away mode and standing word are named, and the hand-off is a defined deliverable (#26).

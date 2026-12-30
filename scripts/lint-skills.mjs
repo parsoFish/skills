@@ -146,7 +146,7 @@ export function lintFlagClaims(dir, config) {
   for (const f of docFiles) { if (!existsSync(f)) continue; for (const m of readFileSync(f, 'utf8').matchAll(FLAG_RE)) docFlags.add(m[0]); }
   const cliFlags = new Set();
   for (const f of walk(join(dir, 'scripts'))) {
-    if (!f.endsWith('.mjs') || f.endsWith('.test.mjs')) continue;
+    if (!/\.(mjs|py)$/.test(f) || f.endsWith('.test.mjs')) continue;
     for (const m of readFileSync(f, 'utf8').matchAll(QUOTED_FLAG_RE)) cliFlags.add(m[1]);
   }
   const errors = [];

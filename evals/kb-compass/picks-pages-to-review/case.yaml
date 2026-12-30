@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: picks-pages-to-review
+description: Asked which docs to check first, the agent indexes the repo and ranks by length, edit history and hard evidence, instead of picking the oldest pages.
+context:
+  scaffold_script: fixture.sh

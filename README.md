@@ -23,6 +23,7 @@ npx skills add parsoFish/skills --skill architecture
 | skill | what it does | status |
 |---|---|---|
 | [architecture](skills/architecture/SKILL.md) | Generates and maintains architecture design and current-state docs for any project: a deterministic kit run (classify → extract → fold → drift → render → check), then one bounded agent review that drafts the written docs with evidence tiers, then a human-facing bundle plus interview questions. | Three-stage flow (kit run → agent review → present); 11 extractors including offline-default, dependency-cruiser-opt-in, Go and Terraform engines; shrink-only drift ratchet gating CI; agent map (`AGENTS-ARCH.md`); self-contained HTML bundle; 3 eval cases (Δ 1, 1, 0.5). |
+| [kb-compass](skills/kb-compass/SKILL.md) | Searches, answers from and maintains a knowledge base, from one person's notes across many workspaces to a docs folder or wiki export: trust labels on every result, facts checked against the exact words in their source, and a review queue. | Python 3.9+ standard library; ranking back-tested on 13 open-source projects ([evidence](skills/kb-compass/references/evidence.md)); 2 eval cases. |
 
 ## Develop a skill
 
