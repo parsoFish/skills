@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: moves-a-page-in
+description: Asked to bring one page from a project into the knowledge base while the team still edits the original, the agent makes a tracked copy that records where it came from, and leaves the project alone.
+context:
+  scaffold_script: fixture.sh

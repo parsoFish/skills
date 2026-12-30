@@ -2,7 +2,8 @@
   "forbiddenTerms": ["forge", "gitweave", "betterado", "mdtoc", "gitpulse", "trafficgame", "dj-lights", "linearb", "parso", "parsonson"],
   "maxSkillBytes": 512000,
   "allowedFlags": {
-    "architecture": ["--help"]
+    "architecture": ["--help"],
+    "kb-compass": ["--state", "--limit"]
   },
   "lintExcludePaths": [
     "evals/attest/**",

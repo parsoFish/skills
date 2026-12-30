@@ -29,6 +29,8 @@ In a session without access to their computer, the home folder isn't there. Say 
 | `CHANGED` | A fact no longer matches its source | Read the source, answer from that, offer to fix the note |
 | `UNSOURCED` | A note with no checkable evidence | Answer, and say it's their note |
 | `UNSORTED` | A quick capture | Treat as a thought, not a fact |
+| `COPY` | Moved in, the original is still in charge | Answer from it |
+| `SOURCE`, `RECORD`, `TALK` | From code, history or conversations | See [inputs.md](inputs.md) |
 | Others | From a linked workspace | As in SKILL.md |
 
 `BACKED` means the evidence is still there. It doesn't prove the claim, so read the evidence when the answer matters.
@@ -77,5 +79,5 @@ This tells each new session the knowledge base exists. Offer it, and add it to `
 ## Limits to be open about
 - One person, one computer. Sync the home with Git or a synced folder, and link workspaces again on the other machine.
 - Search matches words, not meaning. Try other terms before saying something isn't there.
-- PDFs, images and code aren't searchable. Code can be quoted as evidence.
+- PDFs and images aren't searchable. Code and other sources are, once [switched on](inputs.md).
 - `add` blocks text that looks like a password or key, but it can miss some.

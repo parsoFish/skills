@@ -4,6 +4,11 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 
 ## Unreleased
 
+## 0.2.6 — 2026-12-30
+- feat(kb-memory): new skill — a shared memory for people and AI models, kept as Markdown in one folder and served over MCP (stdio and local HTTP, 2026-07-28 and the handshake revisions). Models search and propose; only a person accepts. Works alone or on a kb-compass home.
+- feat(kb-compass): input modules search code, tests, config, schemas, dependencies, automation, history, notebooks, Office files, conversations and exports beside the documents, each labelled by how far it can be trusted; `move`, `moves` and `take-over` bring pages from linked workspaces into the home in stages without editing an original.
+- fix(kb-compass): a note whose evidence only moved to another file no longer shows as unsourced, and the home's own README no longer turns up as an answer.
+
 ## 0.2.5 — 2026-12-30
 - feat(kb-compass): new skill — searches, answers from and maintains a knowledge base, from one person's notes across linked workspaces to a docs folder or wiki export. Results carry trust labels, saved facts are checked against the exact words in their source, and pages are ranked for review by a score back-tested on 13 open-source projects. First Python skill: standard library only, with Node tests beside every script.
 - fix(lint): the documented-flag check reads `.py` scripts as well as `.mjs`, so a Python skill's flags are verified instead of all being reported as missing.

@@ -150,6 +150,11 @@ def analyse(texts, allpaths):
 
 
 # ---------- history ----------
+def have_git():
+    try: return subprocess.run(["git", "--version"], capture_output=True).returncode == 0
+    except OSError: return False
+
+
 def git(root, *a, **k):
     return subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True, errors="replace", **k)
 

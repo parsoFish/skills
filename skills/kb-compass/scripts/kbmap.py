@@ -9,7 +9,7 @@ from pathlib import PurePosixPath, Path
 from urllib.parse import urlparse
 sys.dont_write_bytecode = True      # leave no __pycache__ in the installed skill
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kbdocs import DAY, DOC_EXT, SKIP, STATE, analyse, drift, git, history, norm, touch_index
+from kbdocs import DAY, DOC_EXT, SKIP, STATE, analyse, drift, git, have_git, history, norm, touch_index
 from kbstore import Store
 
 
@@ -56,11 +56,6 @@ def collect(root, cfg):
         if PurePosixPath(p).suffix.lower() in DOC_EXT and not match(p, cfg["exclude"]) and f.is_file() and not f.is_symlink() and f.stat().st_size < 3_000_000:
             texts[p] = f.read_text(encoding="utf8", errors="replace")
     return root, isgit, paths, texts
-
-
-def have_git():
-    try: return subprocess.run(["git", "--version"], capture_output=True).returncode == 0
-    except OSError: return False
 
 
 def cmd_scan(a):

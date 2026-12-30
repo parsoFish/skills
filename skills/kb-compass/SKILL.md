@@ -1,6 +1,6 @@
 ---
 name: kb-compass
-description: "Searches, answers from, and maintains a knowledge base, from one person's notes spread over many workspaces to a documentation folder or an exported wiki. Labels each result by how far it can be trusted, checks saved facts against the exact words in their sources, and ranks which pages to review. Use when the user asks something their own notes, repos, runbooks or past decisions may answer ('what did I decide about', 'how did we do that'), says remember, capture or note this, asks for their knowledge brief, wants to set up a knowledge base, second brain or LLM wiki, or asks which docs are stale, outdated, worth reviewing or safe to archive."
+description: "Searches, answers from, and maintains a knowledge base, from one person's notes spread over many workspaces to a documentation folder or an exported wiki. Labels each result by how far it can be trusted, checks saved facts against the exact words in their sources, and ranks which pages to review. Use when the user asks something their own notes, repos, runbooks or past decisions may answer ('what did I decide about', 'how did we do that'), says remember, capture or note this, asks for their knowledge brief, wants code, tests or tickets searched beside their docs, wants scattered docs moved into one place, wants to set up a knowledge base, second brain or LLM wiki, or asks which docs are stale, outdated, worth reviewing or safe to archive."
 license: MIT
 compatibility: Python 3.9+ with SQLite FTS5 (standard in most builds); Git for history-based ranking.
 ---
@@ -15,6 +15,7 @@ The scripts are in this skill's `scripts/` folder. Run them with `python3` and t
 
 - For a person's own knowledge across several folders, use `kb.py`. Read [references/personal.md](references/personal.md) before the first use in a session and follow it for setup, capture, notes and upkeep.
 - For one documentation set or a wiki export, use `kbmap.py` and continue below.
+- To search code, tests, configuration, history, tickets or conversations as well, or to move pages from many places into one managed knowledge base, read [references/inputs.md](references/inputs.md). This needs `kb.py`.
 
 ## 2. Index the documents
 

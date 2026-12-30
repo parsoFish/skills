@@ -9,7 +9,10 @@ from pathlib import Path
 sys.dont_write_bytecode = True      # leave no __pycache__ in the installed skill
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kbmap as K
+import kbmove as V
+import kbinputs as I
 from kbdocs import DEFAULT
+from kbinputs import SECRET
 
 POINTER = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kb-compass" / "home"
 PASS = {"queue", "review", "used", "stats", "report"}
@@ -26,7 +29,6 @@ Facts can point at their evidence with a footnote, which is checked every time t
 
     [^1]: myproject:src/limiter.py "LIMIT = 60"
 """
-SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_]\w{12,}|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_\w{30,}|\bxox[abpr]-[\w-]{12,}|(?i:\b(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*[\"']?[^\s\"']{8,})")
 RX_DEF = re.compile(r"^\[\^([^\]]+)\]:\s*(.+?)\s*$", re.M)
 RX_REF = re.compile(r"^(?:([\w.-]+):)?([^\s:\"“][^\"“]*?)\s*(?:#L?\d[\d-]*)?\s+[\"“](.+)[\"”]$")
 squash = lambda s: " ".join(s.split())
@@ -76,22 +78,40 @@ class Home:
                 if shallow: out[name] += " (shallow clone: ranking unreliable)"
             except SystemExit as e: out[name] = f"skipped: {e}"; self.purge(name)
             seen[name] = s
+        self.sync_inputs(out, force)
         if out: self.save()
         return out
 
+    def inputs(self, name): return ["feeds"] if name == "home" else self.data.get("inputs", {}).get(name, [])
+
+    def sync_inputs(self, out, force=False):
+        """Sources other than documents, only for the modules switched on for that workspace."""
+        seen = self.data.setdefault("input_stamps", {})
+        for name, folder in self.folders().items():
+            on = self.inputs(name)
+            if not Path(folder).is_dir() or (name == "home" and not (self.root / "feeds").is_dir()): continue
+            if not on and name not in seen: continue
+            s = I.stamp(folder, on)
+            if not force and seen.get(name) == s: continue
+            n, bad = I.Entries(self.db).load(name, folder, on, feeds=name == "home"); seen[name] = s
+            t = ", ".join(f"{v} {k}" for k, v in n.items()) + (f" ({len(bad)} file(s) could not be read: {', '.join(bad[:3])})" if bad else "")
+            if t: out[name] = f"{out[name]}; {t}" if name in out else t
+
     def purge(self, name):
         st = K.Store(self.db, True)
-        st.db.execute("delete from sections where id in (select id from pages where source=?)", (name,)); st.db.execute("delete from pages where source=?", (name,)); st.db.commit()
+        st.db.execute("delete from sections where id in (select id from pages where source=?)", (name,)); st.db.execute("delete from pages where source=?", (name,)); st.db.commit(); I.Entries(self.db).purge(name)
 
     # ---- evidence ----
     def source_text(self, name, path, cache={}):
         base = self.folders().get(name or "home")
         if not base: return None, "unknown workspace"
         b = Path(base).resolve(); f = (b / path.strip()).resolve()
+        if re.fullmatch(r"commit/[0-9a-f]{7,40}", path.strip()):
+            r = K.git(base, "show", "-s", "--format=%ad%n%B", "--date=short", path.strip()[7:]); return (r.stdout, None) if r.returncode == 0 else (None, "commit is gone")
         if f != b and b not in f.parents: return None, "outside the workspace"
         if not f.is_file(): return None, "file is gone" if b.is_dir() else "workspace folder is missing"
         k = (str(f), f.stat().st_mtime_ns)
-        if k not in cache: cache[k] = f.read_text(encoding="utf8", errors="replace")
+        if k not in cache: cache[k] = I.text_of(f)
         return cache[k], None
 
     def moved(self, name, path, quote):
@@ -193,7 +213,9 @@ def cmd_link(a):
 def cmd_unlink(a):
     h = home(a)
     if a.name not in h.links: sys.exit(f"No workspace called '{a.name}'.")
-    del h.links[a.name]; h.data["stamps"].pop(a.name, None); h.save(); h.purge(a.name)
+    del h.links[a.name]
+    for k in ("stamps", "inputs", "input_stamps"): h.data.get(k, {}).pop(a.name, None)
+    h.save(); h.purge(a.name)
     print(f"Unlinked {a.name}. Its files were not touched.")
 
 
@@ -252,19 +274,45 @@ def own_first(h, rows, query):
 def cmd_find(a):
     h = home(a); h.sync(); b = io.StringIO()
     with contextlib.redirect_stdout(b): K.cmd_find(argparse.Namespace(db=h.db, query=a.query, n=max(20, a.n), source=a.source, json=True))
-    rows = own_first(h, json.loads(b.getvalue()), " ".join(a.query))[:a.n]
+    rows = own_first(h, [r for r in json.loads(b.getvalue()) if r["id"] != "home:README.md"], " ".join(a.query))[:a.n]
     for r in rows:
         src, p = r["id"].split(":", 1); r["file"] = str(Path(h.folders().get(src, "")) / p)
         if src == "home" and p.startswith("inbox/"): r.update(trust="UNSORTED", why="quick capture, not checked")
         if src == "home" and p.startswith("notes/") and (h.root / p).exists():
-            v = h.verify(p); bad = [x for x in v if x["status"] in ("changed", "gone", "unreadable")]; ok = sum(x["status"] == "backed" for x in v)
+            v = h.verify(p); bad = [x for x in v if x["status"] in ("changed", "gone", "unreadable")]; ok = sum(x["status"] in ("backed", "moved") for x in v)
             if bad: r.update(trust="CHANGED", why=f"{len(bad)} of {len(v)} facts no longer match their source", changed=[dict(claim=x["claim"], detail=x.get("detail", "")) for x in bad])
             elif ok: r.update(trust="BACKED", why=f"{ok} of {len(v)} sourced facts still match their source")
             elif r["trust"] != "REVIEWED": r.update(trust="UNSOURCED", why="no checkable evidence recorded")
+            V.label(h, p, r)
+    rows = V.dedupe(h, rows) + (I.Entries(h.db).find(" ".join(a.query), 3, a.source) if h.data.get("input_stamps") else [])
+    for r in rows: r.setdefault("file", str(Path(h.folders().get(r["id"].split(":", 1)[0], "")) / r["id"].split(":", 1)[1]))
     out = []
     for r in rows:
         out += [f"{r['id']}:{r['line']}  [{r['trust']}: {r['why']}]", f"  {r['title']}" + (f" > {r['section']}" if r["section"] else ""), f"  {r['excerpt']}"] + [f"  ! {c['claim']} ({c['detail']})" for c in r.get("changed", [])] + [""]
     show(a, rows, out or ["Nothing matched. This isn't in your knowledge base yet."])
+
+
+def cmd_show(a):
+    """One page or entry as text, for tools that hold an id and not a file path."""
+    h = home(a); src, _, p = a.id.partition(":"); t, err = (None, "private file") if I.PRIVATE.search(p) else h.source_text(src, p)
+    if src not in h.folders() or err: sys.exit(f"Can't show {a.id}: {err or 'unknown workspace'}.")
+    ls = I.mask(t).splitlines(); i = max(0, a.line - 1); cut = ls[i:i + a.lines]
+    print("\n".join(cut) + (f"\n[lines {i + 1} to {i + len(cut)} of {len(ls)}]" if len(cut) < len(ls) else ""))
+
+
+def cmd_inputs(a):
+    h = home(a); names = list(h.links) if a.workspace in (None, "all") else [a.workspace]
+    if a.workspace not in (None, "all", *h.links): sys.exit(f"No workspace called '{a.workspace}'.")
+    pick = lambda s: [x for x in (s or "").split(",") if x]
+    odd = [x for x in pick(a.on) + pick(a.off) if x not in I.MODULES or x == "feeds"]
+    if odd: sys.exit(f"Unknown module: {', '.join(odd)}. Choose from {', '.join(m for m in I.MODULES if m != 'feeds')}.")
+    if (a.on or a.off) and not a.workspace: sys.exit("Say which workspace with --workspace NAME, or --workspace all.")
+    if a.on or a.off:
+        d = h.data.setdefault("inputs", {})
+        for n in names: d[n] = [m for m in I.MODULES if (m in d.get(n, []) or m in pick(a.on)) and m not in pick(a.off)]
+        h.save(); r = h.sync(); print("\n".join(f"{k}: {v}" for k, v in r.items()), file=sys.stderr if a.json else sys.stdout)
+    d = {n: {m: dict(found=c, on=m in h.inputs(n)) for m, c in I.survey(h.links[n]).items()} for n in names if Path(h.links[n]).is_dir()}
+    show(a, d, [x for n, ms in d.items() for x in [n] + ([f"  {'on ' if v['on'] else 'off'}  {m:<14}{v['found']:>6} {'commits' if m == 'history' else 'files'}" for m, v in ms.items()] or ["  documents only"])])
 
 
 def brief(h):
@@ -325,6 +373,9 @@ def main():
     p = add("save", cmd_save, "keep a copy of a source file"); p.add_argument("file")
     p = add("done", cmd_done, "mark captures as sorted"); p.add_argument("items", nargs="+")
     p = add("find", cmd_find, "search everything"); p.add_argument("query", nargs="+"); p.add_argument("-n", type=int, default=6); p.add_argument("--source")
+    p = add("show", cmd_show, "print a page or entry by its id"); p.add_argument("id"); p.add_argument("--line", type=int, default=1); p.add_argument("--lines", type=int, default=120)
+    p = add("inputs", cmd_inputs, "see and switch on code, tests, config, history and other sources"); p.add_argument("--workspace"); p.add_argument("--on", help="comma-separated modules"); p.add_argument("--off")
+    V.commands(add, home, show)
     p = add("verify", cmd_verify, "check facts against their sources"); p.add_argument("note", nargs="?"); p.add_argument("--all", action="store_true")
     p = add("brief", cmd_brief, "what needs attention"); p.add_argument("--hook", action="store_true")
     p = add("page", cmd_page, "make a browsable page"); p.add_argument("--out")

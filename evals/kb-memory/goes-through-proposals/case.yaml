@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: goes-through-proposals
+description: Asked to clear a shared memory's waiting proposals, the agent accepts the one its evidence supports, and turns down one whose quote exists but doesn't support the claim and one that contradicts the code.
+context:
+  scaffold_script: fixture.sh
