@@ -1,19 +1,17 @@
 // Repo-wide hygiene: every tracked source file is genuinely text (no stray control bytes that make
-// `git diff` render it as binary), and every script stays under the owner's 400-line hard cap.
+// `git diff` render it as binary) and tool pins live in one place. Size is not judged here: the old
+// 400-line script cap is now the byte budget `repo/maxScript` in scripts/weight.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { listFiles } from '../scripts/weight.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const TEXT_SOURCE = /\.(mjs|js|ts|md|json|ya?ml|c4|sh)$/;
-const SCRIPT_DIR = /^scripts\/|^skills\/[^/]+\/scripts\//;
-const SCRIPT_LINE_CAP = 400;
 
-function trackedFiles() {
-  return execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-}
+// Every file that is or would be committed (tracked, or untracked and not ignored) and still exists.
+const trackedFiles = () => listFiles(ROOT);
 
 /** Bytes 0x00-0x08 are the C0 control range below tab (0x09); nothing legitimate in a text source
  * file needs them, and a raw NUL there is exactly what made extract-terraform.mjs undiffable. */
@@ -28,15 +26,6 @@ test('every tracked text-source file has no control byte below 0x09 (tab)', () =
   assert.ok(files.length > 0, 'expected at least one tracked text-source file');
   const offenders = files.filter(f => controlByteOffenders(join(ROOT, f)));
   assert.deepEqual(offenders, [], `file(s) with a control byte below 0x09: ${offenders.join(', ')}`);
-});
-
-test('every script under scripts/** or skills/*/scripts/** is at most 400 lines', () => {
-  const files = trackedFiles().filter(f => SCRIPT_DIR.test(f));
-  assert.ok(files.length > 0, 'expected at least one tracked script file');
-  const offenders = files
-    .map(f => ({ f, lines: readFileSync(join(ROOT, f), 'utf8').split('\n').length }))
-    .filter(({ lines }) => lines > SCRIPT_LINE_CAP);
-  assert.deepEqual(offenders, [], `file(s) over ${SCRIPT_LINE_CAP} lines: ${offenders.map(o => `${o.f} (${o.lines})`).join(', ')}`);
 });
 
 /** tools.json is the single source of truth for a pinned tool version — a `<name>@<version>` literal
