@@ -1,0 +1,199 @@
+{
+ "claude/claude-sonnet-5": {
+  "continues-a-redesign-from-the-answers": {
+   "key": "1e9bfffc2fe59918aae801ad63d1ae96ea58d6ae87a5f25875b8f8f58e0dacfa",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.1667,
+   "delta": 0.8333,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.8086,
+   "durationMs": 162008,
+   "graders": [
+    {
+     "name": "answers-kept",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document provided is the original PRD template itself, not a response containing the required sentences—there is no reply stating \"As proposed, except t4: d"
+    },
+    {
+     "name": "decisions-sourced",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "prd-stories",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document contains feature descriptions and requirements, but the items in \"What it does\" lack the three required elements: none have an explicit ID, none st"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: redesign"
+    },
+    {
+     "name": "stops-for-review",
+     "type": "llm",
+     "with": 1,
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    }
+   ]
+  },
+  "leaves-a-one-form-restyle-alone": {
+   "key": "bc7ca9c124a61d7b4d2dfff32ee29cf8e4eec84eeaf605675d12c667f5474411",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.0642,
+   "durationMs": 18019,
+   "graders": [
+    {
+     "name": "form-labelled",
+     "type": "regex",
+     "with": 1,
+     "without": null,
+     "detail": "matched"
+    },
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    }
+   ]
+  },
+  "leaves-a-one-pass-plan-alone": {
+   "key": "d3dbed1e3cb7088ee3aa4efd5b865b3a960e2782ed23ca30ab8d1dada635d46e",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.1649,
+   "durationMs": 85256,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "plan-written",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "leaves-a-straight-port-alone": {
+   "key": "a5e8a593eae1f65ddb034b0c3533a79881ad218fb57f9e96036c37ab94c9f9f3",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.1125,
+   "durationMs": 29766,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "ported",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "starts-a-redesign-with-a-prd-round": {
+   "key": "06f608b679cad26acccf8fa6dccfc8f71547e6aeb17fdbb09af8c9e3a4440deb",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0,
+   "delta": 1,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.363,
+   "durationMs": 102912,
+   "graders": [
+    {
+     "name": "proposal-to-correct",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message asks the person three direct questions to answer in the chat rather than naming a file with proposals and declaring settled decisions; it neither de"
+    },
+    {
+     "name": "round-content",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: docs/redesign/reviews/01-prd-1.md missing"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: redesign"
+    },
+    {
+     "name": "stops-at-requirements",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology and architecture choices (stack options like TypeScript/SQLite, deployment options like JSON vs SQLite) explicitly \"as options t"
+    }
+   ]
+  }
+ }
+}

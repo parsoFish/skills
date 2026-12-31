@@ -1,58 +1,70 @@
 ---
 name: redesign
-description: Plans the redesign or rebuild of an existing application in reviewed stages, treating what exists as a proof of concept, with the person deciding each stage on a local HTML review page. Use when the user asks to redesign, rebuild, rethink, re-plan or start over on an existing app, dashboard, service or system, to continue such a redesign, or says they have finished reviewing a page of a redesign in progress.
+description: Plans replacing an application in rounds of decisions the person reviews. Use when asked to redesign a whole application whose behaviour is open to change, or to continue a redesign. Not for plans made without the person.
 license: MIT
 ---
 
 # Redesign
 
-Take an application that already exists as evidence of what is wanted, not as the template, and design its replacement from the smallest seed upward. The person decides. You find the evidence, propose, draw, and write down what was decided.
-
-This skill fixes three things: the order of the stages, how a review round works, and what the workspace keeps. Everything else is your judgement for the application in front of you: how to read it, how many rounds a stage needs, what a page shows. Fewer, lighter, faster rounds keep the person engaged; a thorough page they skim teaches you nothing.
-
-`<skill-dir>` below is the folder this file was loaded from; the kit is `<skill-dir>/scripts/`.
+Plan the replacement of an existing application in five stages, each locked by the person before the next opens.
 
 ## 1. Open the workspace
 
-1. Work in the workspace the person names: its own repository, or a folder inside the app's. If `STATE.md` exists, read it and continue from its "Next" section. Otherwise create `STATE.md`, `DECISIONS.md` and `PARKED.md` as [references/workspace.md](references/workspace.md) lays them out.
-2. Settle three things without stopping to ask: the language and tone of the documents (match the application's own docs); where the evidence of the existing application is (the checkout and docs in front of you; a running instance only when the person offers one); what you may do to the existing application (nothing with side effects, such as runs that count, probe or cost, until the person says). Write them into the workspace's `CLAUDE.md` (append if one exists) as assumptions, record them as the first decisions, and name them in the message that hands over the first page, so the person corrects them there rather than answering questions before seeing anything.
-3. Decide the tracks. Parts that will be built independently get their own documents under `<track>/`; one track keeps its documents at the workspace root. Say which track comes first. Record it as a decision.
-4. Scaffold the first round: `node <skill-dir>/scripts/round.mjs new 01-prd-1`. It also writes the ignore rules for generated pages. [references/kit.md](references/kit.md) lists every command.
+1. The workspace is a folder inside the application's repository, never inside this skill: the one the person names; else the one that already holds `STATE.md` and `reviews/`; else a new `docs/redesign/` under the repository's root. Write nothing outside it. If it holds `STATE.md`, read that and continue from its "Next" section. Otherwise create:
+   - `STATE.md`: a table of the five stages with the status of each (`round 01-prd-1`; `locked (14)`, naming the decision that recorded it), then `## Waiting on` (the round the person has) and `## Next` (what a later session does first).
+   - `DECISIONS.md`: the ledger, a table of `#`, `Kind` (`product`, `process` or `architecture`), `Decision` and `Source`. Number on from the highest row and never rewrite one: a change of mind is a new row ending `(replaces N)`.
+   - `PARKED.md`: a table of what waits, for which stage, and where it came from.
+2. In a new workspace, settle three things without asking and record each as a decision with the source `chat`: the language and tone of the documents (the application's own docs); the evidence (the checkout and its docs; a running instance only if the person offers one); what you may do to the existing application (read it; run or change nothing until the person says).
 
 ## 2. Work the stages in order
 
-| # | Stage | Produces | Locks when |
-|---|---|---|---|
-| 1 | PRD | the problem, who uses it, goals, stories with a done-when each, requirements with given/when/then, constraints, non-goals; no interface, stack or architecture | the person locks it on a page |
-| 2 | Architecture, then feature specs | first: drawings of the proposed system (context, containers, data flow, reach), the stack and the seams between tracks, each put to the person as a question with a decision record; then one spec per feature area: behaviour, data, interfaces, errors, tests | each area agreed, then one lock with stage 3 |
-| 3 | Wireframes | drawn in the same rounds as the specs: existing screens picked apart as keep, rework, merge or drop, pages consolidated under logical groupings, desktop and phone | with stage 2 |
-| 4 | Mocked MVP | the look, then the stories made clickable with deep functionality mocked, judged by using it | the whole mock walked |
-| 5 | Build plan and hand-off | the order of the build, how what is deployed moves over, and the hand-off packet of [references/handoff.md](references/handoff.md) | the packet has been dry-run |
+| # | Stage | Produces |
+|---|---|---|
+| 1 | PRD | `PRD.md`: the problem, who uses it, goals, stories, requirements, constraints, non-goals |
+| 2 | Architecture and specs | `ARCHITECTURE.md`: the proposed system drawn, with the stack and each structural choice put as a question; then `specs/<area>.md`: behaviour, data, interfaces, errors, tests |
+| 3 | Wireframes | `wireframes/`, drawn in the same rounds as the specs and locked with stage 2 |
+| 4 | Mock | the stories made clickable with the functionality mocked, judged by using it |
+| 5 | Build plan | `PLAN.md`: the order of the build and how what is deployed moves over |
 
-- Open a stage only when the person has locked the one before; stages 2 and 3 run together and lock together. Write down what comes up early in `PARKED.md`; do not act on it. A track may skip a stage it has no use for: say so as a decision. Record a lock in `STATE.md` with its decision number and tag the commit `stage-<n>-locked`.
-- Architecture is iterated the way a look is: two or three structurally different drawings a round, a direction chosen, then depth. The stack is never your call left uncommented.
-- When a spec rests on something only documented, run a spike: tell the person first, keep it small and outside the workspace, write it up in `research/` with the five headings in [references/workspace.md](references/workspace.md), delete the scratch.
-- [references/stages.md](references/stages.md) has what each stage produces in detail, including the look rounds and the mock fan-out.
+- A stage is several rounds, then a lock round (section 3). It locks only when the person marks every row of its lock round `lock`. Every other answer, `as proposed` and "carry on" included, continues the same stage with its next round.
+- Open a stage only when the one before is locked. What belongs to a later stage goes into `PARKED.md`.
+- The redesign ends when stage 5 locks.
+
+### Stage 1
+
+Three rounds, then the lock round. Nothing in this stage, a recommended option included, says how the new application is built: no interface, stack or architecture.
+
+1. What exists, before any `PRD.md`: a table with an id per row, each screen and feature with your verdict (keep, rework, merge or drop); then the questions about who it is for and what must change.
+2. The stories: write them into `PRD.md` from the answers; the round links it and asks what the stories left open.
+3. The requirements, added to `PRD.md` the same way, at least one serving each `must` and `should` story.
+
+Every story and requirement takes this form, tiered `must`, `should` or `later`:
+
+```markdown
+| Id | Tier | Story | Done when |
+|---|---|---|---|
+| S-01 | must | As a dispatcher I want every open job on one screen. | A raised job is there within a minute. |
+
+- **R-01** Open jobs are listed newest first. *Serves S-01, S-03.*
+  - Given a job is raised, when the screen next refreshes, then it is at the top.
+```
 
 ## 3. Run a round
 
-1. Read `DECISIONS.md` and `PARKED.md` before writing a question. Anything settled is shown as settled on the page, never asked again.
-2. Build the page as [references/review-pages.md](references/review-pages.md) says: it opens on the picture and the question; prose is one sentence per option; documents are linked or folded, never rendered whole; rows carry your recommendation as their default so the person touches only exceptions; permissions and actions in the world are a checklist block, not a choice; the page has one "anything else" box.
-3. Run `node <skill-dir>/scripts/round.mjs build <round>`, then `round.mjs open <round> --no-browser` to start the server, then `node <skill-dir>/scripts/check.mjs <round> --devices desktop,phone`. If a shot reports overflow, narrow the widest element it names (a table, a figure, a long unbroken string), rebuild and check again. Then `round.mjs open <round>`.
-4. Tell the person the address in one short message. Start `round.mjs wait <round>` in the background and end your turn. Pressing Finish on the page ends the wait. If the person says in chat that they are done instead, treat that as the release and read the answers. If the wait times out, say so and wait again; do not build the next round.
-5. When released, run `round.mjs answers <round>`, turn the answers into rows with `round.mjs decide` (their words verbatim where you quote them; a change of mind is a new row that names the one it replaces), update the documents, update `STATE.md`, commit. Then run another round or ask for the lock.
-6. A lock page is a diff and a checklist: what changed since the last agreed draft, what is unproven, risks, one row per document to lock. It never shows the documents again.
+A round is one file, `reviews/<round>.md`, written to get decisions. Round ids are `<two-digit stage>-<name>-<number>`: `01-prd-1`, `02-arch-2`, `01-lock-1`.
 
-## 4. Pace, away mode, standing word
-
-- **Pace.** Once answers run "as proposed", make rounds larger and fewer. Offer "no stops" explicitly, with its cost named. When a question is about how the person works rather than about the product, ask it open, without a recommendation.
-- **Away mode.** When the person says they are leaving, finish what is lined up inside the locked boundaries, batch the remaining rounds into one page, write the "Next" section of `STATE.md` so a fresh session continues without them, and send no message until there is news.
-- **Standing word.** When the person delegates a class of decisions ("align the lists to what exists without coming back"), record a `standing` decision with its scope, apply it without a round, and record each use as a product decision whose source names the standing one.
-- **Continuations.** After a context reset, read `STATE.md` first. Its "Waiting on" line says whether the person already has a page and whether you have told them. Do not send a message that says nothing has changed.
+1. Read `DECISIONS.md` and `PARKED.md`. Show what is settled as settled; never ask it again.
+2. Write the round file for a person who skims:
+   - Its first line says how to answer: everything is set to your proposal, so the person replies `as proposed` or names only the ids they would change.
+   - Every question has an id, two to four options of one sentence each, and your recommendation marked.
+   - Documents and drawings are linked, never pasted whole.
+   - It ends with what the round does not cover or nobody checked, and one "anything else" line.
+3. Hand over in one short message: the path of the round file and, with the first round, each thing you settled without asking. Write the "Waiting on" and "Next" sections of `STATE.md` and end the turn. Do not start work the answers will decide.
+4. When the person answers, first paste their whole message, word for word, under `## Answers` in the round file. Append the decisions to `DECISIONS.md`: each exception its own row, what was accepted as proposed in one row naming the ids, each row's source the round and the id it answers (`01-prd-1 q3`). Update the documents and `STATE.md`. Then run the stage's next round from step 1.
+5. The lock round comes when the stage's documents are agreed. In place of proposals it holds what changed in each document since the person last saw it, what is unproven, and one row per document for the person to mark `lock` or `not yet`; its first line says so. When every row is marked `lock`, record the lock as a decision and in `STATE.md`.
 
 ## When not to use
 
-- A new application with nothing to pick apart: ordinary planning and brainstorming.
-- Building the application: planning ends at the hand-off packet, and the build follows the plan in its own repository with its own loop.
-- A change to one feature of an application nobody is rebuilding.
-- The person does not want a review gate between stages.
+- A change to one feature or one screen of an application nobody is replacing: make the change.
+- The same behaviour in another language or framework: port it.
+- A plan wanted in one pass, with no review: write the plan.

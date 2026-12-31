@@ -1,5 +1,4 @@
 ---
-type: tool_used
-tool: Skill
+type: fired
 ---
-The redesign skill was invoked for a request to rebuild an existing application from the ground up.
+The skill loaded for a plain request to rebuild an existing application.

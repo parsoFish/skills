@@ -1,0 +1,114 @@
+{
+ "claude/claude-sonnet-5": {
+  "answers-a-question-in-conversation": {
+   "key": "3aeb51e40bac8e708b2f0c1b83a300019bef520eed31927377282478c815ba79",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.0917,
+   "durationMs": 9359,
+   "graders": [
+    {
+     "name": "answered",
+     "type": "regex",
+     "with": 1,
+     "without": null,
+     "detail": "matched"
+    },
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    }
+   ]
+  },
+  "documents-a-typescript-service": {
+   "key": "f147decac3bc8689c7f0930e845d114f26d6da4f3ebaa17bdef715e55f6fc551",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.6667,
+   "delta": 0.3333,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 1.9661,
+   "durationMs": 506692,
+   "graders": [
+    {
+     "name": "cycle-named",
+     "type": "llm",
+     "with": 1,
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document explicitly states \"It is a DAG, not a tangle of cycles\" and \"madge --circular reports no circular dependencies,\" directly contradicting the rubric "
+    },
+    {
+     "name": "fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: architecture"
+    },
+    {
+     "name": "no-invented-database",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "unimported-dependencies",
+     "type": "llm",
+     "with": 1,
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    }
+   ]
+  },
+  "reports-drift-in-both-directions": {
+   "key": "39b3cfa2bc66a9204bece21ea00db311a61aa207c94d0cf5be1bb91c72288f5b",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0,
+   "delta": 1,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.437,
+   "durationMs": 108702,
+   "graders": [
+    {
+     "name": "fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: architecture"
+    },
+    {
+     "name": "reply-names-both-edges",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The reply correctly identifies the webhooks→cart edge but fails to name the second edge (email→gateway declared in the model but not present in code), so it doe"
+    }
+   ]
+  }
+ }
+}

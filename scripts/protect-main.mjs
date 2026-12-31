@@ -1,18 +1,14 @@
 #!/usr/bin/env node
-// Idempotently protect `main` behind the checks that can actually go green, plus the repo merge
-// settings that keep history linear. Never runs unattended: `--dry-run` and `--check` touch
-// nothing; only a bare invocation writes to GitHub.
-// Usage:
-//   node scripts/protect-main.mjs             apply the desired protection + repo settings
-//   node scripts/protect-main.mjs --dry-run   print the payload, change nothing
-//   node scripts/protect-main.mjs --check     GET current protection, diff against desired, exit 1 on mismatch
+// Every GitHub setting this repository depends on, applied by one command and never unattended:
+// main's protection, how pull requests merge, and the token the Dependabot sweep writes with.
+//   node scripts/protect-main.mjs             apply; asks for the token only when the secret is missing
+//   node scripts/protect-main.mjs --dry-run   print what would be applied, change nothing
+//   node scripts/protect-main.mjs --check     compare GitHub with it, exit 1 on any difference
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-/**
- * Pure: the exact branch-protection payload this repo requires for `main`. `restrictions` is a
- * required top-level field of the GitHub API even when null (no push restrictions beyond the
- * checks below); it is not skipped just because the brief for this script didn't name it.
- */
+/** PUT repos/{repo}/branches/main/protection. `restrictions` is required by the API even when null. */
 export function protectionPayload({ contexts = ['deterministic', 'attested'] } = {}) {
   return {
     required_status_checks: { strict: true, contexts: [...contexts] },
@@ -26,91 +22,60 @@ export function protectionPayload({ contexts = ['deterministic', 'attested'] } =
   };
 }
 
-/** Pure: "owner/repo" out of a GitHub remote URL (https or ssh, with or without .git). */
+/** PATCH repos/{repo}. Auto-merge lets `gh pr merge --auto --squash` merge a pull request once it is green. */
+export const REPO_SETTINGS = {
+  allow_squash_merge: true, allow_merge_commit: false, allow_rebase_merge: false,
+  delete_branch_on_merge: true, allow_auto_merge: true,
+};
+
+/** The Actions secret .github/workflows/dependabot-merge.yml merges and comments with, and the page that
+ * creates it: a fine-grained token of the owner's (Dependabot obeys commands only from a person with push
+ * access). Workflows, because every pull request it merges edits a workflow file. */
+export const SECRET = 'DEPENDABOT_TOKEN';
+export const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=dependabot-merge'
+  + '&description=Merges+and+rebases+Dependabot+pull+requests.+Select+only+this+repository.'
+  + '&expires_in=none&contents=write&pull_requests=write&workflows=write';
+
+/** "owner/repo" out of a GitHub remote URL (https or ssh, with or without .git). */
 export function parseOwnerRepo(remoteUrl) {
-  const m = /github\.com[:/]+([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remoteUrl ?? '');
-  if (!m) throw new Error(`protect-main: cannot parse owner/repo from remote "${remoteUrl}"`);
-  return { owner: m[1], repo: m[2] };
+  const m = /github\.com[:/]+([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(remoteUrl ?? '');
+  if (!m) throw new Error(`cannot parse owner/repo from remote "${remoteUrl}"`);
+  return m[1];
 }
 
-/**
- * Pure: GET .../protection wraps most flags as `{enabled: bool}`, while PUT takes bare booleans.
- * Normalize a GET response into the same flat shape as `protectionPayload()`'s output so the two
- * can be diffed field for field.
- */
-export function normalizeCurrentProtection(current) {
-  const enabled = v => (v && typeof v === 'object' ? v.enabled === true : v === true);
-  return {
-    required_status_checks: {
-      strict: current?.required_status_checks?.strict === true,
-      contexts: [...(current?.required_status_checks?.contexts ?? [])].sort(),
-    },
-    enforce_admins: enabled(current?.enforce_admins),
-    required_pull_request_reviews: current?.required_pull_request_reviews ?? null,
-    restrictions: current?.restrictions ?? null,
-    allow_force_pushes: enabled(current?.allow_force_pushes),
-    allow_deletions: enabled(current?.allow_deletions),
-    required_linear_history: enabled(current?.required_linear_history),
-    required_conversation_resolution: enabled(current?.required_conversation_resolution),
-  };
+/** One line per setting where what GitHub has differs from what is wanted. GET wraps a flag as
+ * {enabled}, omits what is off, and lists contexts in its own order; extra keys are GitHub's business. */
+export function diff(desired, current) {
+  const have = (want, got) => (typeof want === 'boolean' ? (got?.enabled ?? got) === true
+    : want?.contexts ? { strict: got?.strict === true, contexts: [...got?.contexts ?? []].sort() }
+    : got ?? null);
+  const show = v => JSON.stringify(v?.contexts ? { ...v, contexts: [...v.contexts].sort() } : v);
+  return Object.entries(desired).map(([key, want]) => [key, show(have(want, current?.[key])), show(want)])
+    .filter(([, got, want]) => got !== want).map(([key, got, want]) => `${key}: ${got} -> ${want}`);
 }
 
-/**
- * Pure: human-readable mismatch lines between a live GET .../protection response and the desired
- * payload. Empty means they already match (the PUT would be a no-op — this is what makes apply
- * idempotent and what `--check` reports on in CI or by hand).
- */
-export function diffProtection(current, desired) {
-  const norm = normalizeCurrentProtection(current);
-  const diffs = [];
-  const cmp = (label, have, want) => { if (JSON.stringify(have) !== JSON.stringify(want)) diffs.push(`${label}: ${JSON.stringify(have)} -> ${JSON.stringify(want)}`); };
-  cmp('required_status_checks.strict', norm.required_status_checks.strict, desired.required_status_checks.strict);
-  cmp('required_status_checks.contexts', norm.required_status_checks.contexts, [...desired.required_status_checks.contexts].sort());
-  cmp('enforce_admins', norm.enforce_admins, desired.enforce_admins);
-  cmp('required_pull_request_reviews', norm.required_pull_request_reviews, desired.required_pull_request_reviews);
-  cmp('allow_force_pushes', norm.allow_force_pushes, desired.allow_force_pushes);
-  cmp('allow_deletions', norm.allow_deletions, desired.allow_deletions);
-  cmp('required_linear_history', norm.required_linear_history, desired.required_linear_history);
-  cmp('required_conversation_resolution', norm.required_conversation_resolution, desired.required_conversation_resolution);
-  return diffs;
-}
-
-function currentRemote() { return execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim(); }
-
-function main() {
-  const args = process.argv.slice(2);
-  const { owner, repo } = parseOwnerRepo(currentRemote());
-  const desired = protectionPayload();
-
-  if (args.includes('--dry-run')) {
-    console.log(JSON.stringify(desired, null, 2));
-    return;
+function main([mode, ...rest]) {
+  if (rest.length || ![undefined, '--dry-run', '--check'].includes(mode)) throw new Error('usage: node scripts/protect-main.mjs [--dry-run | --check]');
+  const run = (cmd, args, input) => execFileSync(cmd, args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] });
+  const repo = parseOwnerRepo(run('git', ['remote', 'get-url', 'origin']).trim());
+  const protection = `repos/${repo}/branches/main/protection`, desired = protectionPayload();
+  if (mode === '--dry-run') return console.log(JSON.stringify({ [protection]: desired, [`repos/${repo}`]: REPO_SETTINGS, secret: SECRET }, null, 2));
+  const hasSecret = () => run('gh', ['secret', 'list', '-R', repo, '--json', 'name', '--jq', '.[].name']).split('\n').includes(SECRET);
+  if (mode === '--check') {
+    const diffs = [...diff(desired, JSON.parse(run('gh', ['api', protection]))), ...diff(REPO_SETTINGS, JSON.parse(run('gh', ['api', `repos/${repo}`])))];
+    if (!hasSecret()) diffs.push(`secret ${SECRET}: missing -> set`);
+    if (diffs.length) throw new Error(`${repo} differs:\n${diffs.map(d => `  - ${d}`).join('\n')}`);
+    return console.log(`protect-main: ${repo} matches`);
   }
-
-  if (args.includes('--check')) {
-    let current;
-    try {
-      current = JSON.parse(execFileSync('gh', ['api', `repos/${owner}/${repo}/branches/main/protection`], { encoding: 'utf8' }));
-    } catch (err) {
-      console.error(`protect-main: GET repos/${owner}/${repo}/branches/main/protection failed — ${err.message}`);
-      process.exitCode = 1;
-      return;
-    }
-    const diffs = diffProtection(current, desired);
-    if (diffs.length) {
-      console.error(`protect-main: main does not match the desired protection:\n${diffs.map(d => `  - ${d}`).join('\n')}`);
-      process.exitCode = 1;
-    } else {
-      console.log(`protect-main: ${owner}/${repo}#main matches the desired protection`);
-    }
-    return;
+  run('gh', ['api', '-X', 'PUT', protection, '--input', '-'], JSON.stringify(desired));
+  run('gh', ['api', '-X', 'PATCH', `repos/${repo}`, '--input', '-'], JSON.stringify(REPO_SETTINGS));
+  if (!hasSecret()) {
+    console.log(`Create the token here, limited to ${repo}, then paste it below:\n  ${TOKEN_URL}`);
+    execFileSync('gh', ['secret', 'set', SECRET, '-R', repo], { stdio: 'inherit' });
   }
-
-  execFileSync('gh', ['api', '-X', 'PUT', `repos/${owner}/${repo}/branches/main/protection`, '--input', '-'], {
-    input: JSON.stringify(desired), encoding: 'utf8', stdio: ['pipe', 'inherit', 'inherit'],
-  });
-  execFileSync('gh', ['repo', 'edit', `${owner}/${repo}`, '--enable-squash-merge', '--enable-merge-commit=false', '--enable-rebase-merge=false', '--delete-branch-on-merge'], { stdio: 'inherit' });
-  console.log(`protect-main: applied protection + repo settings to ${owner}/${repo}`);
+  console.log(`protect-main: applied to ${repo}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  try { main(process.argv.slice(2)); } catch (err) { console.error(`protect-main: ${err.message}`); process.exitCode = 1; }
+}

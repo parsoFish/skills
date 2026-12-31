@@ -1,0 +1,65 @@
+# Dependabot's pull requests went green and then sat for months, because nothing merged them. This
+# merges one once every check main requires has succeeded on its head commit, and asks Dependabot to
+# rebase the ones that fell behind. On a schedule, so the run belongs to this repository: a run that
+# Dependabot starts gets a read-only token and no secrets. Reads use the default token; the two writes
+# use DEPENDABOT_TOKEN, the owner's, because Dependabot obeys "@dependabot rebase" only from a person
+# with push access (`node scripts/protect-main.mjs` sets it up).
+name: dependabot-merge
+on:
+  schedule:
+    - cron: "23 9 * * *" # daily, UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+concurrency: dependabot-merge
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WRITE_TOKEN: ${{ secrets.DEPENDABOT_TOKEN }}
+      R: repos/${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          get() { gh api "$R/$1"; }
+          write() { GH_TOKEN=$WRITE_TOKEN gh api "$R/$1" "${@:2}" --silent; }
+          need=$(get branches/main | jq -c '.protection.required_status_checks.contexts // []')
+          [ "$need" != "[]" ] || { echo "::error::main requires no checks, so nothing can be shown green"; exit 1; }
+          week_ago=$(jq -nr 'now - 7 * 86400 | todate')
+          prs=$(get 'pulls?base=main&sort=created&direction=asc&per_page=100' | jq -r '.[] | select(.user.login == "dependabot[bot]") | .number')
+          merged= refused= old=
+          for pr in $prs; do
+            for try in 1 2 3; do # GitHub works out mergeability on demand; ask again while it does
+              pull=$(get "pulls/$pr" | jq -r '"\(.head.sha) \(.mergeable_state) \(.created_at)"')
+              read -r sha state created <<<"$pull"
+              [ "$state" = unknown ] || break
+              sleep 5
+            done
+            if [ "$state" = clean ] && [ -z "$merged" ]; then # one merge a run: it leaves every other pull request behind
+              # GitHub says mergeable, up to date and passing. Confirm it: Dependabot's own commits, each required check green.
+              authors=$(get "pulls/$pr/commits?per_page=100" | jq 'all(.[]; .author.login == "dependabot[bot]" and .committer.login == "web-flow" and .commit.verification.verified)')
+              checks=$(get "commits/$sha/check-runs?per_page=100" | jq --argjson need "$need" '
+                [.check_runs[] | select(.app.slug == "github-actions")] | group_by(.name)
+                | map(select(all(.[]; .conclusion == "success")) | .[0].name) as $green | $need - $green == []')
+              if [ "$authors$checks" = truetrue ]; then
+                if write "pulls/$pr/merge" -X PUT -f merge_method=squash -f sha="$sha"; then
+                  echo "merged #$pr"
+                  merged=$pr
+                  continue
+                fi
+                refused+=" #$pr"
+              fi
+            elif [ "$state" = behind ] || [ "$state" = dirty ]; then # ask once per head commit
+              pushed=$(get "commits/$sha" | jq -r .commit.committer.date)
+              asked=$(get "issues/$pr/comments?since=$pushed&per_page=100" | jq 'any(.[]; .body == "@dependabot rebase")')
+              [ "$asked" = true ] || write "issues/$pr/comments" -f body='@dependabot rebase'
+            fi
+            [[ $created > $week_ago ]] || old+=" #$pr"
+          done
+          [ -z "$refused" ] || echo "::error::GitHub refused to merge:$refused"
+          [ -z "$old" ] || echo "::error::Dependabot pull requests open for over 7 days:$old"
+          [ -z "$refused$old" ]

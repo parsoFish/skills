@@ -1,0 +1,82 @@
+{
+  "source": "Budgets are percentiles of 186 skills measured in 6 public collections on 2026-12-31 (mattpocock/skills 558baad, anthropics/skills 719bc4d, obra/superpowers 522986d, vercel-labs/agent-skills 18e8440, openai/skills 49f948f, anthropics/claude-plugins-official c9308d8). The more often bytes are paid for, the stricter the percentile: always and trigger = median, demand = p75, disk and files = p90; repo/maxScript = p90 of 271 single script files; repo/perSkill = median repo bytes per skill across the first five.",
+  "budgets": {
+    "always": 253,
+    "trigger": 7410,
+    "demand": 22571,
+    "disk": 40015,
+    "files": 18,
+    "repo/maxScript": 21058,
+    "repo/perSkill": 117700
+  },
+  "baseline": {
+    "repo/cases": 60214,
+    "repo/harness": 321387,
+    "repo/maxScript": 19380,
+    "skill/architecture/always": 251,
+    "skill/architecture/demand": 0,
+    "skill/architecture/disk": 24939,
+    "skill/architecture/files": 8,
+    "skill/architecture/trigger": 2201,
+    "skill/eval-authoring/always": 215,
+    "skill/eval-authoring/demand": 5026,
+    "skill/eval-authoring/disk": 22603,
+    "skill/eval-authoring/files": 4,
+    "skill/eval-authoring/trigger": 3510,
+    "skill/redesign/always": 229,
+    "skill/redesign/demand": 0,
+    "skill/redesign/disk": 0,
+    "skill/redesign/files": 1,
+    "skill/redesign/trigger": 5441,
+    "skill/skill-dev/always": 233,
+    "skill/skill-dev/demand": 6192,
+    "skill/skill-dev/disk": 0,
+    "skill/skill-dev/files": 3,
+    "skill/skill-dev/trigger": 3084
+  },
+  "raises": [
+    {
+      "when": "2026-12-31",
+      "who": "overhaul stream S4",
+      "why": "founding baseline: the repository as measured at 2890dee, before the overhaul",
+      "raised": {
+        "repo/cases": [null, 28445],
+        "repo/harness": [null, 251872],
+        "repo/maxScript": [null, 22573],
+        "skill/architecture/always": [null, 709],
+        "skill/architecture/demand": [null, 20480],
+        "skill/architecture/disk": [null, 364536],
+        "skill/architecture/files": [null, 67],
+        "skill/architecture/trigger": [null, 10364],
+        "skill/eval-authoring/always": [null, 397],
+        "skill/eval-authoring/demand": [null, 7572],
+        "skill/eval-authoring/disk": [null, 0],
+        "skill/eval-authoring/files": [null, 2],
+        "skill/eval-authoring/trigger": [null, 6300],
+        "skill/redesign/always": [null, 419],
+        "skill/redesign/demand": [null, 28956],
+        "skill/redesign/disk": [null, 234725],
+        "skill/redesign/files": [null, 35],
+        "skill/redesign/trigger": [null, 7328],
+        "skill/skill-dev/always": [null, 625],
+        "skill/skill-dev/demand": [null, 4443],
+        "skill/skill-dev/disk": [null, 0],
+        "skill/skill-dev/files": [null, 2],
+        "skill/skill-dev/trigger": [null, 4679]
+      }
+    },
+    {
+      "when": "2026-12-31",
+      "who": "overhaul orchestrator",
+      "why": "overhaul: every case rewritten with a near-miss per boundary, the evidence runner now ships inside eval-authoring, skill tests moved from skills/ to tests/, skill-dev gains the standard and the session branch",
+      "raised": {
+        "repo/cases": [28445, 60262],
+        "repo/harness": [251872, 321387],
+        "skill/eval-authoring/disk": [0, 22603],
+        "skill/eval-authoring/files": [2, 4],
+        "skill/skill-dev/demand": [4443, 6192],
+        "skill/skill-dev/files": [2, 3]
+      }
+    }
+  ]
+}

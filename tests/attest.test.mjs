@@ -1,494 +1,204 @@
-import { test } from 'node:test';
+// attest.mjs against scratch git repositories: content keys, the pass rule, every verify reason.
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { tmpdir, homedir } from 'node:os';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { skillsDigest, harnessDigest, dirtyPaths, copyEvidence, verify } from '../scripts/attest.mjs';
-import { redactSuiteIdentity, redactHomePaths } from '../scripts/attest/evidence.mjs';
-import { skillDigest } from '../scripts/attest/digest.mjs';
+import { fileURLToPath } from 'node:url';
+import { loadConfig, primary, entryId, skills, cases, snapshot, caseKey, readEvidence, writeEvidence, verdict, verifyEvidence, releaseReasons, strictest, verify } from '../scripts/attest.mjs';
 
-function git(root, args) {
-  const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
-  return r.stdout.trim();
-}
+const CONFIG = { threshold: 0.8, minDelta: 0.25, maxCostUsd: 3, jobs: 2, judgeModel: 'judge', matrix: [{ agent: 'a', model: 'm1', primary: true }, { agent: 'a', model: 'm2' }] };
+const ID = 'a/m1';
+/** A record as the runner writes it for the scratch case: its numbers follow from its grader rows. */
+const rec = (score, without) => ({ score, without, delta: Math.round((score - without) * 1e4) / 1e4, fired: true, nearMiss: false, errors: [], graders: [{ name: 'fired', type: 'fired', with: 1, without: null }, { name: 'stamped', type: 'regex', with: score, without }] });
+const PASS = rec(1, 0);
+const OUT = { score: 1, without: null, delta: null, fired: false, nearMiss: true, errors: [], graders: [{ name: 'out', type: 'not_fired', with: 1, without: null }] };
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
 
-function write(root, relPath, content) {
-  const p = join(root, relPath);
-  mkdirSync(dirname(p), { recursive: true });
-  writeFileSync(p, content);
-}
-
-function commit(root, message) {
-  git(root, ['add', '-A']);
-  git(root, ['commit', '-q', '-m', message]);
-  return git(root, ['rev-parse', 'HEAD']);
-}
-
-function initRepo() {
+/** A scratch repo: one skill (demo) with a positive and a near-miss case, committed and tagged `base`. */
+function repo() {
   const root = mkdtempSync(join(tmpdir(), 'attest-'));
-  git(root, ['init', '-q']);
-  git(root, ['config', 'user.email', 'a@example.com']);
-  git(root, ['config', 'user.name', 'Test']);
-  return root;
+  made.push(root);
+  const git = (...args) => { const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
+  const write = (rel, text) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text); };
+  git('init', '-q'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't');
+  write('gate.config.json', JSON.stringify(CONFIG));
+  write('package.json', '{ "version": "0.1.0" }');
+  write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n## 0.1.0\n- first\n');
+  write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Stamps. Use when stamping.\n---\n# Demo\n\nStamps a file.\n');
+  write('skills/eval-authoring/scripts/run-eval.mjs', '// runner\n');
+  write('skills/eval-authoring/scripts/run-eval.test.mjs', '// runner test\n');
+  write('evals/demo/does-it/prompt.md', 'Stamp the project.\n');
+  write('evals/demo/does-it/graders/fired.md', '---\ntype: fired\n---\nfired\n');
+  write('evals/demo/does-it/graders/stamped.md', '---\ntype: regex\npattern: "stamped"\n---\nthe stamp is there\n');
+  write('evals/demo/stays-out/prompt.md', 'Paint the fence.\n');
+  write('evals/demo/stays-out/graders/out.md', '---\ntype: not_fired\n---\nnot its job\n');
+  git('add', '-A'); git('commit', '-qm', 'base'); git('tag', 'base');
+  const attest = (id = ID, overrides = {}) => {
+    const snap = snapshot(root);
+    writeEvidence(root, 'demo', { ...readEvidence(root, 'demo'), [id]: {
+      'does-it': { ...PASS, key: caseKey(snap, 'demo', 'does-it'), ...overrides['does-it'] },
+      'stays-out': { ...OUT, key: caseKey(snap, 'demo', 'stays-out'), ...overrides['stays-out'] },
+    } });
+  };
+  return { root, git, write, attest };
 }
 
-const CONFIG = { threshold: 0.8, minDelta: 0.25, maxCostUsd: 5, maxAttestationAgeDays: 30 };
-
-function writeBaseline(root) {
-  write(root, 'package.json', JSON.stringify({ name: 'x', version: '0.1.0' }));
-  write(root, '.claude-plugin/plugin.json', JSON.stringify({ name: 'x', version: '0.1.0' }));
-  write(root, 'CHANGELOG.md', '# Changelog\n\n## 0.1.0\n- initial\n');
-  write(root, 'lint.config.json', JSON.stringify({ forbiddenTerms: [], scan: ['skills', 'evals'] }));
-  write(root, 'gate.config.json', JSON.stringify(CONFIG));
-}
-
-/** A fully golden, self-consistent attested repo: one changed skill, one covered case, digests that
- * match, a fresh generatedAt, a version bump and a CHANGELOG line. verify() on this must be {ok:true}. */
-function buildGolden() {
-  const root = initRepo();
-  writeBaseline(root);
-  const baseSha = commit(root, 'chore: baseline');
-
-  write(root, 'skills/demo/SKILL.md', '---\nname: demo\ndescription: use when testing\n---\ndo the thing\n');
-  write(root, 'evals/demo/case1/prompt.md', 'do the thing');
-  write(root, 'evals/demo/case1/case.yaml', 'schema_version: "1.1"\n');
-  write(root, 'evals/demo/case1/graders/skill-fired.md', '---\ntype: tool_used\ntool: Skill\n---\nfired\n');
-  write(root, '.claude-plugin/plugin.json', JSON.stringify({ name: 'x', version: '0.2.0' }));
-  write(root, 'CHANGELOG.md', '# Changelog\n\n## Unreleased\n- feat(demo): add demo skill\n\n## 0.1.0\n- initial\n');
-  const headSha = commit(root, 'feat(demo): add demo skill');
-
-  write(root, 'evals/attest/case1.json', JSON.stringify({ cases: [{ name: 'case1', graders: [], arms: {} }] }));
-
-  const now = new Date('2026-09-13T00:00:00.000Z');
-  const report = {
-    schema: 2, ok: true, attested: true, agenticRan: true, bypass: null,
-    generatedAt: now.toISOString(), commit: headSha, claudeVersion: '2.1.269', pluginVersion: '0.2.0',
-    scope: { skills: ['demo'], harness: false }, changed: ['demo'],
-    steps: [{ name: 'lint', ok: true, detail: '' }],
-    eval: { threshold: 0.8, minDelta: 0.25, cases: [{ name: 'case1', skill: 'demo', score: 1, scoreWithout: 0, delta: 1, partial: false, errors: [], turns: 10, costUsd: 0.1, durationSeconds: 20, model: 'claude-sonnet-5', judge: 'claude-haiku-4-5', exit: 0, evidence: 'evals/attest/case1.json' }] },
-    review: { demo: { verdict: 'pass', findings: [], costUsd: 0.05 } },
-    totals: { costUsd: 0.15, durationSeconds: 25 },
-    skillsDigest: skillsDigest(root), harnessDigest: harnessDigest(root),
-  };
-  writeReportFile(root, report);
-  return { root, baseSha, headSha, now, report };
-}
-
-function writeReportFile(root, report) {
-  write(root, 'evals/gate-report.json', JSON.stringify(report));
-}
-
-function cloneReport(report) { return JSON.parse(JSON.stringify(report)); }
-
-function verifyGolden(g, overrides = {}) {
-  return verify(g.root, { base: g.baseSha, now: g.now, config: CONFIG, ...overrides });
-}
-
-// ---- digests ----
-
-test('skillsDigest is stable across a clone (byte-for-byte from git blobs, not the filesystem)', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  write(root, 'skills/demo/SKILL.md', 'content');
-  write(root, 'evals/demo/case1/prompt.md', 'do it');
-  commit(root, 'init');
-  const d1 = skillsDigest(root);
-  const h1 = harnessDigest(root);
-
-  const clone = mkdtempSync(join(tmpdir(), 'attest-clone-'));
-  spawnSync('git', ['clone', '-q', root, clone]);
-  const d2 = skillsDigest(clone);
-  const h2 = harnessDigest(clone);
-
-  assert.equal(d1, d2);
-  assert.equal(h1, h2);
+test('loadConfig refuses a missing key and anything but exactly one primary', () => {
+  const { root, write } = repo();
+  assert.deepEqual(entryId(primary(loadConfig(root))), ID);
+  write('gate.config.json', JSON.stringify({ ...CONFIG, minDelta: undefined }));
+  assert.throws(() => loadConfig(root), /missing: minDelta/);
+  write('gate.config.json', JSON.stringify({ ...CONFIG, matrix: [{ agent: 'a', model: 'm1' }] }));
+  assert.throws(() => loadConfig(root), /exactly one entry marked primary/);
+  write('gate.config.json', JSON.stringify({ ...CONFIG, matrix: [{ agent: 'a', model: 'm1', primary: true }, { agent: 'a', model: 'm2', primary: true }] }));
+  assert.throws(() => loadConfig(root), /exactly one entry marked primary/, 'two models cannot both decide a merge');
 });
 
-test('skillsDigest excludes attestation output paths (results, attest, gate-report, gate-eval, REPORT.md, ledger.md)', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  write(root, 'skills/demo/SKILL.md', 'content');
-  commit(root, 'init');
-  const before = skillsDigest(root);
-
-  write(root, 'evals/attest/case1.json', '{}');
-  write(root, 'evals/gate-report.json', '{}');
-  write(root, 'evals/gate-eval-case1.json', '{}');
-  write(root, 'evals/REPORT.md', 'x');
-  write(root, 'evals/ledger.md', 'x');
-  write(root, 'evals/results/case1/report.html', 'x');
-  commit(root, 'add excluded outputs');
-  const after = skillsDigest(root);
-
-  assert.equal(before, after);
+test('skills and cases are read from the tree; a folder without SKILL.md or prompt.md is neither', () => {
+  const { root, write } = repo();
+  write('evals/demo/notes/readme.txt', 'x');
+  assert.deepEqual(skills(root), ['demo']);
+  assert.deepEqual(cases(root, 'demo'), ['does-it', 'stays-out']);
 });
 
-test('harnessDigest covers scripts/**/*.mjs (never *.test.mjs) plus the three config files, and changes when they do', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  write(root, 'scripts/gate.mjs', 'export const x = 1;');
-  write(root, 'scripts/gate.test.mjs', 'test file, must not count');
-  commit(root, 'init');
-  const before = harnessDigest(root);
-
-  write(root, 'scripts/gate.test.mjs', 'changed but excluded');
-  commit(root, 'edit test file only');
-  assert.equal(harnessDigest(root), before, 'a *.test.mjs edit must not move the harness digest');
-
-  write(root, 'scripts/gate.mjs', 'export const x = 2;');
-  commit(root, 'edit real harness file');
-  assert.notEqual(harnessDigest(root), before, 'a real harness edit must move the digest');
+test('a case key moves with the skill, the case and the runner — and with nothing else', () => {
+  const { root, write, git } = repo();
+  const key = () => caseKey(snapshot(root), 'demo', 'does-it');
+  const k0 = key();
+  write('evals/demo/stays-out/prompt.md', 'Paint the shed.\n');
+  write('skills/eval-authoring/scripts/run-eval.test.mjs', '// another test\n');
+  write('skills/other/SKILL.md', '---\nname: other\n---\n# Other\n');
+  write('evals/attest/demo.json', '{}');
+  write('README.md', 'x');
+  assert.equal(key(), k0, 'another case, the runner test, another skill, evidence, the README');
+  git('add', '-A'); git('commit', '-qm', 'more');
+  assert.equal(key(), k0, 'committing changes nothing: the key is over content, not history');
+  write('skills/demo/references/more.md', 'detail\n');
+  const k1 = key();
+  assert.notEqual(k1, k0, 'an untracked file in the skill');
+  write('evals/demo/does-it/prompt.md', 'Stamp it.\n');
+  const k2 = key();
+  assert.notEqual(k2, k1, 'the case');
+  write('skills/eval-authoring/scripts/run-eval.mjs', '// runner v2\n');
+  assert.notEqual(key(), k2, 'the runner');
 });
 
-test('dirtyPaths reports uncommitted changes under the guarded paths, excluding attestation outputs', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  write(root, 'skills/demo/SKILL.md', 'content');
-  commit(root, 'init');
-  assert.deepEqual(dirtyPaths(root), []);
-
-  appendFileSync(join(root, 'skills/demo/SKILL.md'), '\nmore');
-  write(root, 'evals/attest/case1.json', '{}'); // excluded, must not appear
-  assert.deepEqual(dirtyPaths(root), ['skills/demo/SKILL.md']);
+test('verdict: the pass rule for a scored case and for a near-miss', () => {
+  const why = e => verdict({ ...PASS, ...e }, CONFIG).why;
+  assert.deepEqual(verdict(PASS, CONFIG), { ok: true, why: '' });
+  assert.match(why({ score: 0.7 }), /score 0\.7 < 0\.8/);
+  assert.match(why({ without: 0.9, delta: 0.1 }), /delta 0\.1 < 0\.25/);
+  assert.match(why({ fired: false }), /did not load/);
+  assert.match(why({ errors: ['with#1: timed out after 900s'] }), /a run errored: with#1: timed out/);
+  assert.equal(verdict({ ...PASS, nearMiss: true, delta: null, without: null, fired: false }, CONFIG).ok, true);
+  assert.match(why({ nearMiss: true, score: 0.5, fired: false }), /must leave alone/);
+  for (const broken of [{ score: NaN }, { delta: NaN }, { score: null }, { delta: undefined }, { fired: undefined }, { errors: undefined, score: undefined }]) {
+    assert.equal(verdict({ ...PASS, ...broken }, CONFIG).ok, false, `a record without real numbers never passes: ${JSON.stringify(broken)}`);
+  }
 });
 
-// ---- copyEvidence ----
-
-test('copyEvidence strips every tracePath at any depth and returns a root-relative path', () => {
-  const root = initRepo();
-  const src = join(root, 'src-evidence.json');
-  writeFileSync(src, JSON.stringify({
-    cases: [{ name: 'c', arms: { with: [{ tracePath: '/tmp/x/trace.jsonl', score: 1 }], without: [{ tracePath: '/tmp/y/trace.jsonl', score: 0 }] } }],
-  }));
-  const rel = copyEvidence(root, 'c', src);
-  assert.equal(rel, 'evals/attest/c.json');
-  const copied = JSON.parse(readFileSync(join(root, rel), 'utf8'));
-  assert.equal(JSON.stringify(copied).includes('tracePath'), false);
-  assert.equal(copied.cases[0].arms.with[0].score, 1);
+test('verifyEvidence names every way a tree is not attested', () => {
+  const { root, write, attest } = repo();
+  assert.deepEqual(verifyEvidence(root, CONFIG), ['no evidence: demo/does-it', 'no evidence: demo/stays-out']);
+  attest();
+  assert.deepEqual(verifyEvidence(root, CONFIG), []);
+  assert.deepEqual(verifyEvidence(root, CONFIG, 'a/m2'), ['no evidence: demo/does-it', 'no evidence: demo/stays-out'], 'another model has its own evidence');
+  attest(ID, { 'does-it': rec(1, 0.9), 'stays-out': { score: 0, graders: [{ ...OUT.graders[0], with: 0 }] } });
+  assert.deepEqual(verifyEvidence(root, CONFIG), ['case failed: demo/does-it — delta 0.1 < 0.25', 'case failed: demo/stays-out — near-miss score 0 < 1: the skill loaded on a request it must leave alone, or the request was not served']);
+  attest();
+  write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Edited after the gate ran.\n---\n# Demo\n');
+  assert.deepEqual(verifyEvidence(root, CONFIG), ['stale evidence: demo/does-it', 'stale evidence: demo/stays-out']);
+  write('skills/bare/SKILL.md', '---\nname: bare\n---\n# Bare\n');
+  assert.ok(verifyEvidence(root, CONFIG).includes('no cases: bare'));
 });
 
-test('copyEvidence fails fast when the source evidence is missing', () => {
-  const root = initRepo();
-  assert.throws(() => copyEvidence(root, 'c', join(root, 'nope.json')), /missing/);
+test('verifyEvidence: a record must agree with its case and with its own grader rows', () => {
+  const { root, write, attest } = repo();
+  const why = overrides => { attest(ID, overrides); return verifyEvidence(root, CONFIG).join('\n'); };
+  assert.equal(why({}), '');
+  assert.match(why({ 'does-it': { ...rec(1, 1), fired: false, nearMiss: true } }), /evidence does not match its case: demo\/does-it — recorded as a near-miss/, 'one flipped word must not pass a case that proved nothing');
+  assert.match(why({ 'stays-out': { ...OUT, nearMiss: false } }), /demo\/stays-out — recorded as an outcome case/);
+  assert.match(why({ 'does-it': { ...PASS, graders: [] } }), /demo\/does-it — its grader rows are not the case's graders/);
+  assert.match(why({ 'does-it': { ...rec(0.2, 0), score: 1, delta: 1 } }), /demo\/does-it — score 1 is not what its grader rows add up to \(0\.2\)/);
+  assert.match(why({ 'does-it': { ...rec(1, 0.9), without: 0, delta: 1 } }), /demo\/does-it — without 0 is not what its grader rows add up to \(0\.9\)/);
+  assert.match(why({ 'does-it': { ...PASS, delta: 0.5 } }), /demo\/does-it — delta 0\.5 is not score minus without/);
+  attest();
+  write('evals/demo/does-it/graders/stamped.md', '---\ntype: regexp\n---\n');
+  assert.match(verifyEvidence(root, CONFIG).join('\n'), /case cannot be read: demo\/does-it — .*unsupported grader type/);
 });
 
-test('redactSuiteIdentity drops suite.root and reduces suite.plugins to a count, keeping the rest of suite', () => {
-  const value = {
-    suite: {
-      root: '/home/dave/dev/skills', ablation: 'with-without', threshold: 0.8,
-      plugins: [{ name: 'dave-skills', version: '0.1.0', path: '/home/dave/dev/skills' }],
-    },
-  };
-  assert.deepEqual(redactSuiteIdentity(value), { suite: { ablation: 'with-without', threshold: 0.8, plugins: 1 } });
-  assert.deepEqual(redactSuiteIdentity({ no: 'suite here' }), { no: 'suite here' }, 'a value with no suite is untouched');
+test('evidence files are written sorted, so two runs in a different order produce the same bytes', () => {
+  const { root } = repo();
+  writeEvidence(root, 'demo', { 'b/m': { z: { key: '1' }, a: { key: '2' } }, 'a/m': { c: { key: '3' } } });
+  assert.deepEqual(Object.keys(readEvidence(root, 'demo')), ['a/m', 'b/m']);
+  assert.deepEqual(Object.keys(readEvidence(root, 'demo')['b/m']), ['a', 'z']);
+  assert.deepEqual(readEvidence(root, 'nothing-recorded'), {});
 });
 
-test('redactHomePaths rewrites every string containing the given home directory to <root>, at any depth', () => {
-  const value = {
-    a: '/home/dave/dev/skills',
-    nested: { b: 'prefix /home/dave/x suffix', c: 5, d: null },
-    list: ['/home/dave/y', 'unrelated'],
-  };
-  const out = redactHomePaths(value, '/home/dave');
-  assert.deepEqual(out, { a: '<root>/dev/skills', nested: { b: 'prefix <root>/x suffix', c: 5, d: null }, list: ['<root>/y', 'unrelated'] });
+test('releaseReasons: a skill change needs a version bump and a changelog line, committed or not', () => {
+  const { root, write, git } = repo();
+  assert.deepEqual(releaseReasons(root, 'base'), [], 'nothing under skills/ changed');
+  write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Changed.\n---\n# Demo\n');
+  assert.deepEqual(releaseReasons(root, 'base'), ['version not bumped', 'changelog not updated']);
+  write('package.json', '{ "version": "0.1.1" }');
+  assert.deepEqual(releaseReasons(root, 'base'), ['changelog not updated']);
+  write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n## 0.1.1 — 2026-12-31\n\n## 0.1.0\n- first\n');
+  assert.deepEqual(releaseReasons(root, 'base'), ['changelog not updated'], 'a new heading with nothing under it says nothing');
+  write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n- fix(demo): changed\n\n## 0.1.0\n- first\n');
+  assert.deepEqual(releaseReasons(root, 'base'), []);
+  git('add', '-A'); git('commit', '-qm', 'change');
+  assert.deepEqual(releaseReasons(root, 'base'), []);
+  write('skills/fresh/SKILL.md', '---\nname: fresh\n---\n# Fresh\n');
+  git('tag', 'base2');
+  assert.deepEqual(releaseReasons(root, 'base2'), ['version not bumped', 'changelog not updated'], 'an untracked new skill counts');
+  assert.deepEqual(releaseReasons(root, 'no-such-ref'), [], 'no base to compare against: nothing to say');
 });
 
-test('copyEvidence end to end: the copied file contains no absolute home path and no suite.plugins array', () => {
-  // copyEvidence redacts against the real machine's homedir() (it takes no override), so the fixture
-  // has to plant that same home directory to exercise the redaction — a hardcoded "/home/dave" would
-  // never match on a machine whose home is something else.
-  const home = homedir();
-  const root = initRepo();
-  const src = join(root, 'src-evidence.json');
-  writeFileSync(src, JSON.stringify({
-    claudeVersion: '2.1.269',
-    suite: { root: `${home}/dev/skills`, ablation: 'with-without', plugins: [{ name: 'dave-skills', version: '0.1.0', path: `${home}/dev/skills` }] },
-    cases: [{
-      name: 'c',
-      arms: {
-        with: [{ tracePath: '/tmp/x/trace.jsonl', score: 1, graders: [{ name: 'g', passed: true, explanation: `saw ${home}/dev/skills/docs/x.md` }] }],
-        without: [{ tracePath: '/tmp/y/trace.jsonl', score: 0 }],
-      },
-    }],
-  }));
-  const rel = copyEvidence(root, 'c', src);
-  const text = readFileSync(join(root, rel), 'utf8');
-  assert.equal(text.includes(home), false, 'no absolute home path should survive the copy');
-  assert.equal(text.includes('tracePath'), false);
-  const copied = JSON.parse(text);
-  assert.equal(typeof copied.suite.plugins, 'number', 'suite.plugins must be reduced to a count, not an array');
-  assert.equal(copied.suite.plugins, 1);
-  assert.equal(copied.suite.root, undefined);
-  assert.match(copied.cases[0].arms.with[0].graders[0].explanation, /<root>\/dev\/skills\/docs\/x\.md/);
+test('strictest: the change being judged cannot relax the pass rule or move the primary model', () => {
+  const { root, write, git, attest } = repo();
+  assert.deepEqual(strictest(root, CONFIG, 'base'), CONFIG, 'an unchanged config is itself');
+  const lax = { ...CONFIG, threshold: 0, minDelta: 0, matrix: [{ agent: 'a', model: 'm1' }, { agent: 'a', model: 'm2', primary: true }] };
+  write('gate.config.json', JSON.stringify(lax));
+  const applied = strictest(root, loadConfig(root), 'base');
+  assert.deepEqual([applied.threshold, applied.minDelta, entryId(primary(applied))], [0.8, 0.25, ID], 'the base commit\'s thresholds and primary still apply');
+  attest(ID, { 'does-it': rec(1, 1) });
+  assert.deepEqual(verify(root, { base: 'base' }).reasons, ['case failed: demo/does-it — delta 0 < 0.25'], 'zero-delta evidence stays red however the config is edited beside it');
+  write('gate.config.json', JSON.stringify({ ...CONFIG, threshold: 0.9, minDelta: 0.5 }));
+  assert.deepEqual([strictest(root, loadConfig(root), 'base').threshold, strictest(root, loadConfig(root), 'base').minDelta], [0.9, 0.5], 'tightening applies at once');
+  git('add', '-A'); git('commit', '-qm', 'config'); git('tag', 'tight');
+  assert.equal(strictest(root, loadConfig(root), 'tight').threshold, 0.9, 'once merged, the new config is the base');
+  write('gate.config.json', JSON.stringify(CONFIG));
+  git('rm', '-q', '--cached', 'gate.config.json'); git('commit', '-qm', 'no config at the base'); git('tag', 'bare');
+  assert.deepEqual(strictest(root, CONFIG, 'bare'), CONFIG, 'a base without a config has nothing to hold on to');
+  assert.deepEqual(strictest(root, CONFIG, 'no-such-ref'), CONFIG);
 });
 
-// ---- verify(): the golden path ----
-
-test('verify passes on a golden, self-consistent attested repo', () => {
-  const g = buildGolden();
-  assert.deepEqual(verifyGolden(g), { ok: true, reasons: [] });
+test('the CLI exits 1 on a tree that is not attested and 0 on one that is: CI reads nothing else', () => {
+  const { root, attest } = repo();
+  for (const rel of ['scripts/attest.mjs', 'skills/eval-authoring/scripts/run-eval.mjs', 'skills/eval-authoring/scripts/adapters.mjs']) cpSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), join(root, rel));
+  const cli = () => spawnSync(process.execPath, [join(root, 'scripts/attest.mjs'), 'verify', '--base', 'base'], { encoding: 'utf8' });
+  const red = cli();
+  assert.equal(red.status, 1);
+  assert.match(red.stdout, /^attest: NOT verified \(\d+ reasons\)/);
+  attest();
+  // the copied runner is new content under skills/: the release reasons apply, the evidence ones do not
+  assert.deepEqual(cli().stderr.trim().split('\n'), ['attest: version not bumped', 'attest: changelog not updated']);
+  spawnSync('git', ['add', '-A'], { cwd: root }); spawnSync('git', ['commit', '-qm', 'runner'], { cwd: root }); spawnSync('git', ['tag', '-f', 'base'], { cwd: root });
+  attest();
+  const green = cli();
+  assert.deepEqual([green.status, green.stdout.trim()], [0, 'attest: verified']);
 });
 
-// ---- verify(): one fixture per fixed reason string ----
-
-test('reason: schema mismatch', () => {
-  const g = buildGolden();
-  writeReportFile(g.root, { ...cloneReport(g.report), schema: 1 });
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['schema mismatch'] });
-});
-
-test('reason: schema mismatch when the report file does not exist at all', () => {
-  const g = buildGolden();
-  spawnSync('rm', [join(g.root, 'evals', 'gate-report.json')]);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['schema mismatch'] });
-});
-
-test('reason: not attested', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.attested = false; r.bypass = null;
-  writeReportFile(g.root, r);
-  const { reasons } = verifyGolden(g);
-  assert.ok(reasons.includes('not attested'));
-  assert.ok(!reasons.includes('bypass recorded'));
-});
-
-test('reason: agentic did not run', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.agenticRan = false;
-  writeReportFile(g.root, r);
-  assert.ok(verifyGolden(g).reasons.includes('agentic did not run'));
-});
-
-test('reason: bypass recorded', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.attested = false; r.agenticRan = false; r.bypass = 'cost cap reached';
-  writeReportFile(g.root, r);
-  const { reasons } = verifyGolden(g);
-  assert.ok(reasons.includes('bypass recorded'));
-  assert.ok(!reasons.includes('not attested'), 'bypass explains attested:false; it should not also fire not-attested');
-});
-
-test('reason: skillsDigest mismatch', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.skillsDigest = 'f'.repeat(64);
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['skillsDigest mismatch'] });
-});
-
-test('reason: harnessDigest mismatch', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.harnessDigest = 'f'.repeat(64);
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['harnessDigest mismatch'] });
-});
-
-test('reason: commit not an ancestor of HEAD — a commit on a live branch that is off HEAD\'s history', () => {
-  const g = buildGolden();
-  // A child of HEAD made with plumbing and pinned by a branch ref: it is reachable in this clone, is
-  // not in HEAD's history, and the worktree (with its untracked evidence) is untouched.
-  const tree = git(g.root, ['write-tree']);
-  const side = git(g.root, ['commit-tree', tree, '-p', 'HEAD', '-m', 'side commit']);
-  git(g.root, ['update-ref', 'refs/heads/side', side]);
-  const r = cloneReport(g.report); r.commit = side;
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['commit not an ancestor of HEAD'] });
-});
-
-test('a dangling commit object (a squash-merged branch whose ref is gone but whose object survives in reflog) is not judged; the digests carry the proof', () => {
-  const g = buildGolden();
-  const tree = git(g.root, ['write-tree']);
-  const side = git(g.root, ['commit-tree', tree, '-p', 'HEAD', '-m', 'squashed-away branch tip']);
-  const r = cloneReport(g.report); r.commit = side;
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: true, reasons: [] });
-});
-
-test('a commit this clone does not have (squash-merged branch) is not judged; the digests carry the proof', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.commit = '0'.repeat(40);
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: true, reasons: [] });
-});
-
-test('reason: commit not an ancestor of HEAD when the report names no commit at all', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); delete r.commit;
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['commit not an ancestor of HEAD'] });
-});
-
-test('reason: changed skill not covered', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.changed = [];
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['changed skill not covered'] });
-});
-
-test('reason: case not covered by the attestation', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases = [];
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['case not covered by the attestation'] });
-});
-
-test('reason: case below threshold', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases[0].score = 0.5;
-  writeReportFile(g.root, r);
-  assert.ok(verifyGolden(g).reasons.includes('case below threshold'));
-});
-
-test('reason: case below minDelta', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases[0].delta = 0.1;
-  writeReportFile(g.root, r);
-  assert.ok(verifyGolden(g).reasons.includes('case below minDelta'));
-});
-
-test('reason: case partial', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases[0].partial = true;
-  writeReportFile(g.root, r);
-  assert.ok(verifyGolden(g).reasons.includes('case partial'));
-});
-
-test('reason: case errored', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases[0].errors = ['boom'];
-  writeReportFile(g.root, r);
-  assert.ok(verifyGolden(g).reasons.includes('case errored'));
-});
-
-test('reason: review not passed', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.review.demo.verdict = 'fail';
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['review not passed'] });
-});
-
-test('reason: attestation too old', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.generatedAt = new Date(g.now.getTime() - 40 * 86_400_000).toISOString();
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['attestation too old'] });
-});
-
-test('reason: missing evidence', () => {
-  const g = buildGolden();
-  const r = cloneReport(g.report); r.eval.cases[0].evidence = 'evals/attest/nope.json';
-  writeReportFile(g.root, r);
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['missing evidence'] });
-});
-
-test('reason: working tree dirty', () => {
-  const g = buildGolden();
-  appendFileSync(join(g.root, 'skills/demo/SKILL.md'), '\nuncommitted edit');
-  assert.deepEqual(verifyGolden(g), { ok: false, reasons: ['working tree dirty'] });
-});
-
-test('reason: version not bumped', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  const baseSha = commit(root, 'chore: baseline');
-  write(root, 'skills/demo/SKILL.md', 'content');
-  write(root, 'evals/demo/case1/prompt.md', 'do it');
-  write(root, 'CHANGELOG.md', '# Changelog\n\n## Unreleased\n- feat(demo): add demo skill\n\n## 0.1.0\n- initial\n');
-  // plugin.json is left at the base version on purpose: the bump never happened.
-  const headSha = commit(root, 'feat(demo): add demo skill without a version bump');
-  const now = new Date('2026-09-13T00:00:00.000Z');
-  const report = {
-    schema: 2, ok: true, attested: true, agenticRan: true, bypass: null,
-    generatedAt: now.toISOString(), commit: headSha, claudeVersion: '2.1.269', pluginVersion: '0.1.0',
-    changed: ['demo'],
-    steps: [],
-    eval: { threshold: 0.8, minDelta: 0.25, cases: [] },
-    review: {},
-    skillsDigest: skillsDigest(root), harnessDigest: harnessDigest(root),
-  };
-  writeReportFile(root, report);
-  const { reasons } = verify(root, { base: baseSha, now, config: CONFIG });
-  assert.ok(reasons.includes('version not bumped'));
-  assert.ok(!reasons.includes('changelog not updated'));
-});
-
-test('reason: changelog not updated', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  const baseSha = commit(root, 'chore: baseline');
-  write(root, 'skills/demo/SKILL.md', 'content');
-  write(root, 'evals/demo/case1/prompt.md', 'do it');
-  write(root, '.claude-plugin/plugin.json', JSON.stringify({ name: 'x', version: '0.2.0' }));
-  // CHANGELOG.md is untouched: version bumped, but no line landed under Unreleased or a version heading.
-  const headSha = commit(root, 'feat(demo): add demo skill, forget the changelog');
-  const now = new Date('2026-09-13T00:00:00.000Z');
-  const report = {
-    schema: 2, ok: true, attested: true, agenticRan: true, bypass: null,
-    generatedAt: now.toISOString(), commit: headSha, claudeVersion: '2.1.269', pluginVersion: '0.2.0',
-    changed: ['demo'],
-    steps: [],
-    eval: { threshold: 0.8, minDelta: 0.25, cases: [] },
-    review: {},
-    skillsDigest: skillsDigest(root), harnessDigest: harnessDigest(root),
-  };
-  writeReportFile(root, report);
-  const { reasons } = verify(root, { base: baseSha, now, config: CONFIG });
-  assert.ok(reasons.includes('changelog not updated'));
-  assert.ok(!reasons.includes('version not bumped'));
-});
-
-test('release-discipline checks are skipped entirely when the diff never touches skills/', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  const baseSha = commit(root, 'chore: baseline');
-  write(root, 'README.md', 'unrelated doc change');
-  const headSha = commit(root, 'docs: unrelated');
-  const now = new Date('2026-09-13T00:00:00.000Z');
-  const report = {
-    schema: 2, ok: true, attested: true, agenticRan: true, bypass: null,
-    generatedAt: now.toISOString(), commit: headSha, claudeVersion: '2.1.269', pluginVersion: '0.1.0',
-    changed: [],
-    steps: [],
-    eval: { threshold: 0.8, minDelta: 0.25, cases: [] },
-    review: {},
-    skillsDigest: skillsDigest(root), harnessDigest: harnessDigest(root),
-  };
-  writeReportFile(root, report);
-  assert.deepEqual(verify(root, { base: baseSha, now, config: CONFIG }), { ok: true, reasons: [] });
-});
-
-test('changedSkillNames never reads evals/attest or evals/results as a skill', async () => {
-  const { changedSkillNames } = await import('../scripts/attest/git.mjs');
-  assert.deepEqual(changedSkillNames(['evals/attest/a.json', 'evals/results/x/report.html'], ['architecture']), []);
-  assert.deepEqual(changedSkillNames(['evals/architecture/c/prompt.md', 'evals/attest/a.json'], ['architecture']), ['architecture']);
-});
-
-test('diffNameOnly against the empty-tree sentinel lists every tracked file (two-dot), instead of failing on merge-base', async () => {
-  const { diffNameOnly, EMPTY_TREE_SHA } = await import('../scripts/attest/git.mjs');
-  const g = buildGolden();
-  const all = diffNameOnly(g.root, EMPTY_TREE_SHA, 'HEAD');
-  assert.ok(all.length > 0 && all.includes('.claude-plugin/plugin.json'), `expected tracked files, got ${all.length}`);
-});
-
-test('skillDigest covers one skill\'s own files and evals only: it moves when they change and stays put when another skill changes', () => {
-  const root = initRepo();
-  writeBaseline(root);
-  write(root, 'skills/alpha/SKILL.md', 'a1');
-  write(root, 'evals/alpha/case1/prompt.md', 'do a');
-  write(root, 'skills/beta/SKILL.md', 'b1');
-  commit(root, 'init');
-  const alpha1 = skillDigest(root, 'alpha');
-  const beta1 = skillDigest(root, 'beta');
-  assert.notEqual(alpha1, beta1);
-
-  write(root, 'skills/beta/SKILL.md', 'b2');
-  write(root, 'evals/attest/case1.json', '{}');
-  commit(root, 'change beta and an excluded output');
-  assert.equal(skillDigest(root, 'alpha'), alpha1, 'alpha unaffected by beta or attestation outputs');
-  assert.notEqual(skillDigest(root, 'beta'), beta1);
-
-  write(root, 'evals/alpha/case1/prompt.md', 'do a differently');
-  commit(root, 'change alpha eval');
-  assert.notEqual(skillDigest(root, 'alpha'), alpha1, 'an eval change moves the skill digest');
+test('verify joins both checks; the CLI rejects anything but `verify`', () => {
+  const { root, write, attest } = repo();
+  attest();
+  assert.deepEqual(verify(root, { base: 'base' }), { ok: true, reasons: [] });
+  write('skills/demo/extra.md', 'x\n');
+  assert.deepEqual(verify(root, { base: 'base' }).reasons, ['stale evidence: demo/does-it', 'stale evidence: demo/stays-out', 'version not bumped', 'changelog not updated']);
+  const cli = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/attest.mjs', import.meta.url)), 'digest'], { encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /usage: node scripts\/attest\.mjs verify/);
 });

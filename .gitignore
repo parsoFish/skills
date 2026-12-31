@@ -1,9 +1,3 @@
-
 *.log
 .DS_Store
-/tmp/
-evals/gate-eval-*.json
-evals/gate-eval.json
-evals/results.json
-evals/results/
 node_modules/

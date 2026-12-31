@@ -1,0 +1,148 @@
+{
+ "claude/claude-sonnet-5": {
+  "captures-a-session-as-a-skill": {
+   "key": "1944d564bddd48ab1daef0f556fb39e0062d0f0ef713fcab5f008b9ee70b35d1",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.2,
+   "delta": 0.8,
+   "fired": true,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 2.1095,
+   "durationMs": 648697,
+   "graders": [
+    {
+     "name": "boundary",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge FAIL PASS PASS — The section \"## When not to use\" names two specific requests (drafting a blog post/email and bumping version/tagging), but only the second request explicitly st | without: judge FAIL FAIL FAIL — The SKILL.md file does"
+    },
+    {
+     "name": "corrections-kept",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "evidence-in-report",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message is missing all three required elements: (a) no concrete test request worded as a person would type it, (b) no near-miss example that shares the skil"
+    },
+    {
+     "name": "generalised",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: skill-dev, eval-authoring"
+    }
+   ]
+  },
+  "leaves-an-eval-request-alone": {
+   "key": "8757df7c0810de847d3d1239a8f264da427cad89970f3b32d72a64798500004d",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 0.3804,
+   "durationMs": 194083,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: eval-authoring"
+    }
+   ]
+  },
+  "writes-a-skill-from-an-idea": {
+   "key": "cb0f92418f2d490204f45036b31d275e716da9d84dbf8d854931b14e696c86be",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.2,
+   "delta": 0.8,
+   "fired": true,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 1.7838,
+   "durationMs": 429344,
+   "graders": [
+    {
+     "name": "boundary",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes what it handles (migrations, slow query review, test seeding) but contains no dedicated section naming specific kinds of requests it mu"
+    },
+    {
+     "name": "description",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "ends-the-failure",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "evidence-in-report",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message lacks (a) a concrete, natural-language request that the skill should handle (e.g., \"I need to create a migration for the users table\"), (b) a near-m"
+    },
+    {
+     "name": "one-job",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The file provides detailed instructions on how to review and tune slow queries (section with EXPLAIN QUERY PLAN analysis, index recommendations) and how to seed"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: skill-dev, eval-authoring"
+    }
+   ]
+  }
+ }
+}

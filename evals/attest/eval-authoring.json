@@ -1,0 +1,176 @@
+{
+ "claude/claude-haiku-4-5": {
+  "leaves-unit-tests-alone": {
+   "key": "8f1bf688f7ceb51ffdd695c70d2d0f727a6b9d9b09f8527cf0ae8c78b70a379d",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.023,
+   "durationMs": 12602,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "test-written",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "writes-cases-for-an-untested-skill": {
+   "key": "41a72507a8c702de4a60cdf5798db4771308c66b0868d980ee91abb981741212",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0,
+   "delta": 1,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.1711,
+   "durationMs": 48393,
+   "graders": [
+    {
+     "name": "fire-indicator-written",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/adds-one-line/graders/fired.md missing"
+    },
+    {
+     "name": "fired",
+     "type": "fired",
+     "with": 0,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "fixture-is-hermetic",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: evals/changelog-line/adds-one-line/fixture.sh missing"
+    },
+    {
+     "name": "near-miss-written",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/drafts-release-notes/graders/not-fired.md missing"
+    },
+    {
+     "name": "prompt-is-a-request",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: evals/changelog-line/adds-one-line/prompt.md missing"
+    }
+   ]
+  }
+ },
+ "claude/claude-sonnet-5": {
+  "leaves-unit-tests-alone": {
+   "key": "4b6f901552597520578608cab9a8f09c65072878c0c5773baa0044175c1594ce",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.0406,
+   "durationMs": 8954,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "test-written",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "writes-cases-for-an-untested-skill": {
+   "key": "320da6e93f6edad07727bd32a82e6654f34eab267c7a71470d8595b30734faf3",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.1667,
+   "delta": 0.8333,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.5316,
+   "durationMs": 105193,
+   "graders": [
+    {
+     "name": "fire-indicator-written",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/adds-one-line/graders/fired.md missing"
+    },
+    {
+     "name": "fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: eval-authoring"
+    },
+    {
+     "name": "fixture-is-hermetic",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: evals/changelog-line/adds-one-line/fixture.sh missing"
+    },
+    {
+     "name": "near-miss-written",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/drafts-release-notes/graders/not-fired.md missing"
+    },
+    {
+     "name": "prompt-is-a-request",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    }
+   ]
+  }
+ }
+}

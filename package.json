@@ -1,27 +1,21 @@
 {
   "name": "@parsofish/skills",
-  "version": "0.2.4",
-  "description": "Personal collection of Claude Code skills, packaged as a plugin marketplace",
+  "version": "0.3.0",
+  "description": "Small, measured, provider-neutral agent skills",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.20"
   },
   "scripts": {
     "lint": "node scripts/lint-skills.mjs",
-    "test": "node --test \"tests/**/*.test.mjs\" \"skills/*/scripts/**/*.test.mjs\"",
-    "validate": "claude plugin validate .claude-plugin/marketplace.json --strict",
-    "check": "npm run lint && npm test && npm run validate",
+    "test": "export TMPDIR=$(mktemp -d) && trap 'rm -rf \"$TMPDIR\"' EXIT && node --test \"tests/**/*.test.mjs\"",
+    "weight": "node scripts/weight.mjs",
+    "check": "npm run lint && npm run weight && npm test && node scripts/report.mjs --check",
     "gate": "node scripts/gate.mjs",
-    "gate:quick": "node scripts/gate.mjs --no-agentic",
-    "gate:verify": "node scripts/gate.mjs --verify-only",
-    "gate:all": "node scripts/gate.mjs --all",
     "attest": "node scripts/attest.mjs verify",
-    "report": "node scripts/report.mjs",
-    "release:bump": "node scripts/release.mjs bump",
-    "clean": "node scripts/clean.mjs",
-    "hooks:install": "node scripts/install-hooks.mjs",
-    "postinstall": "node scripts/install-hooks.mjs || true"
+    "ablate": "node scripts/ablate.mjs",
+    "release:bump": "node scripts/release.mjs bump"
   },
   "license": "MIT"
 }

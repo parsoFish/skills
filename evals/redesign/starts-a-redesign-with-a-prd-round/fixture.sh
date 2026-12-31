@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixture repo for the redesign eval: a small legacy "shelf" app (reading list for a book club) that
+# A small legacy "shelf" app (reading list for a book club) that
 # served as a proof of concept. It has a few obvious warts: two ways to add a book, a dead
 # feature, and a config file with hardcoded paths. The README names who uses it and for what.
 # Hermetic: no network, no installs.

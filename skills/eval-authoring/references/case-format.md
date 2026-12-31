@@ -1,77 +1,34 @@
-# Case format — exact shapes
-
-A `claude plugin eval` case is a folder. Nothing in this file is aspirational syntax — every
-shape below is a shape that has actually run.
+# Case format
 
 ```
-evals/<skill>/<case-name>/
-├── prompt.md          the task prompt, plus per-run settings in frontmatter
-├── case.yaml           case metadata and the fixture wiring
-├── fixture.sh           builds the starting repository state
+<cases>/<skill>/<case-name>/
+├── prompt.md         the request, with optional run settings
+├── fixture.sh        builds the starting repository (optional: no fixture means an empty folder)
 └── graders/
-    ├── <fires>.md       proves the skill was used
-    └── <outcome>.md      scores what actually happened
+    ├── fired.md      the fire indicator
+    └── <outcome>.md  one file per scored grader
 ```
 
-## `prompt.md`
-
-Frontmatter controls how the run executes; the body below it is the literal prompt the model
-sees, written the way a real user would actually phrase the request — not a spec, not a bullet
-list of assertions.
+## prompt.md
 
 ```markdown
 ---
-runs: 1
+runs: 2
 max_turns: 60
 timeout_seconds: 900
-allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
 ---
 
-Document the architecture of this repository: I want a current-state picture of the components
-and how they depend on each other. Put the output under docs/. Do not invent anything the
-repository does not show.
+Re-run the architecture check and tell me if the architecture drifted.
 ```
 
-- `runs` — how many times to repeat the case; keep this at `1` unless the task is genuinely
-  nondeterministic and averaging over noise matters more than the cost of repeating it.
-- `max_turns` — a hard ceiling on agent turns; size it to the task, not to "just in case." A
-  case that hits the ceiling every run is a case whose fixture is too big for what it's testing.
-- `timeout_seconds` — wall-clock budget for the whole run.
-- `allowed_tools` — the exact tool list the run gets, matching what a real user session would
-  actually grant. Include `Skill` whenever the case is meant to test whether a skill fires at
-  all; a case can't grade skill usage if the tool that invokes skills was never on the list.
-  Include `Bash` only when the task genuinely needs a shell — every case with `Bash` on this list
-  needs the evaluation harness to have a sandbox backend available, or it errors before scoring.
+Every setting is optional: `runs` (default 1, at least 1) repeats the case and averages; `max_turns` caps the
+agent's turns; `timeout_seconds` (default 900) kills a run that hangs. A run that hits either
+limit is an error, not a low score. `allowed_tools: [..]` names the agent's own tools for the run;
+leave it out to get the agent's file, search, shell and skill tools.
 
-The prompt itself must never leak the answer a grader is checking for. If a grader's pattern
-names a specific value, edge, or identifier, that string must not already appear in the prompt —
-otherwise the ungraded (no-skill) arm can pass by echoing the question back.
+## fixture.sh
 
-## `case.yaml`
-
-```yaml
-schema_version: "1.1"
-name: document-a-small-repo
-description: Document a small repository from scratch; the component graph must come from real analysis, not be invented.
-context:
-  scaffold_script: fixture.sh
-```
-
-- `schema_version` — pin the exact string `"1.1"`; this is the format described here.
-- `name` — should match the case's own folder name.
-- `description` — one sentence: what this case is actually checking, for a human skimming a
-  report later.
-- `context.scaffold_script` — the fixture script's filename, resolved relative to the case
-  folder. Almost always `fixture.sh`.
-
-## `fixture.sh`
-
-A plain shell script, executable, that builds the repository the run starts inside. It must be
-**hermetic**: no `curl`, `wget`, `npm install`, `pip install`, `git clone`, or any `http://` /
-`https://` URL — an eval that reaches the network is an eval that fails unpredictably inside a
-sandboxed run, for reasons that have nothing to do with the skill under test. It must end with
-`git init` and a commit, so the run starts from a clean, versioned tree rather than an
-uncommitted scratch directory a diff-based grader can't reason about.
+Runs with `bash` in an empty folder, once; each run starts from a copy of what it left.
 
 ```bash
 #!/usr/bin/env bash
@@ -79,95 +36,103 @@ set -e
 mkdir -p src/core src/web
 echo "export const run = () => 1;" > src/core/run.js
 echo "import { run } from '../core/run.js'; export const serve = () => run();" > src/web/server.js
-printf '%s\n' '{ "name": "sample", "type": "module" }' > package.json
 git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init
 ```
 
-Every fact a grader later relies on — a module name, an unused dependency, an undeclared import
-— has to trace back to something this script actually wrote. Read the fixture before writing the
-grader that depends on it; guessing at what it contains is how a grader ends up checking for the
-wrong thing.
+No network: no downloads, installs or clones.
 
 ## Graders
 
-Each grader is one file under `graders/`, frontmatter plus a rubric or description below it.
-Every grader type has a `weight` you can set to change its share of the case's score (default
-`1`); most cases leave it at the default.
+One file each: frontmatter, then a line saying what it proves (for `llm`, the rubric). `weight`
+(default 1) sets a scored grader's share of the score.
 
-### `tool_used` — the fire indicator
+The fire indicator, in `graders/fired.md`. It is read in the with-skill run only and never scored:
 
 ```markdown
 ---
-type: tool_used
-tool: Skill
+type: fired
 ---
-The skill was invoked for the documentation request.
+The skill loaded for a drift request.
 ```
 
-Scores whether a named tool was called at all during the run. This is the with-only indicator:
-the baseline (no-skill) arm has no `Skill` tool available, so this grader cannot score anything
-useful there, and it does not count toward the case's aggregate score in either arm. Its purpose
-is entirely diagnostic — a report can say "the skill never even fired" instead of just "it scored
-low."
+`not_fired`, in a near-miss case's `graders/not-fired.md`. The case then runs with the skill only,
+and passes when the skill did not load:
 
-### `file_exists` — did the run produce this path
+```markdown
+---
+type: not_fired
+---
+Renaming a module is not an architecture question.
+```
+
+`file_exists` passes when the run created the path; a file the fixture wrote does not count:
 
 ```markdown
 ---
 type: file_exists
-path: docs/reference/components.md
+path: docs/reference/drift.md
 ---
-The kit's generated component table exists, proving analysis ran rather than the agent writing
-docs by hand.
 ```
 
-Checks that a path exists **after the run**. This only proves something for paths the run is
-expected to create — if `fixture.sh` already wrote that file, this grader is trivially satisfied
-regardless of what the model did.
-
-### `regex` — pattern match against a target
+`regex` tests a quoted pattern against the file `target` names by `path`, or against the final
+message when `target` is left out:
 
 ```markdown
 ---
 type: regex
-target: { source: file, path: docs/reference/components.md }
-pattern: "core.*web|web.*core"
-flags: "i"
+target: { source: file, path: docs/reference/drift.md }
+pattern: "^\\|\\s*cli\\s*\\|\\s*util\\s*\\|"
+flags: "m"
 ---
-The generated component table records the two-way import between core and web.
 ```
 
-Without an explicit `target`, this grader reads the transcript's **last message only** — a
-common mistake is to write a pattern about file content while leaving the default target in
-place, which then grades whatever the model happened to say instead of what it wrote to disk. Set
-`target: { source: file, path: <path> }` whenever the pattern is about a file's content. Never
-write a pattern whose literal text already appears in the case's `prompt.md` — see the trap
-above.
-
-### `llm` — a rubric judged by a model
+`llm` has a judge model vote three times on the rubric, majority wins. `focus` names the file to
+judge; without it the judge reads the final message. A missing file fails without a vote.
 
 ```markdown
 ---
 type: llm
-weight: 1
-focus: { source: file, path: docs/architecture/overview.md }
+weight: 2
+focus: { source: file, path: docs/reference/drift.md }
 ---
-This overview was written for a repository with exactly two components (core, web) and no
-database, deployment target, or external service of any kind. Score 1 if every structural claim
-is one of those facts or is explicitly marked as a gap or a question. Score 0 if it asserts
-components, services, or integrations the repository does not show.
+The fixture adds an import from cli to util that the hand-written model never declared. Score 1
+only if this file reports that edge as drift. Score 0 if it reports a clean check.
 ```
 
-Use `focus: { source: file, path: <path> }` to judge a specific produced file; omit it only when
-the rubric is genuinely about the conversation itself (for example, "did the final reply report
-which files it created"), since the default judges the last message only. Write the rubric so a
-reader with no other context — who has never seen the fixture — can still tell exactly what
-"score 1" versus "score 0" means: name the specific facts the fixture makes true, not a vague
-"is this good documentation."
+Write a rubric a stranger could apply: name the facts the fixture makes true, and what scores 0.
 
-## Running the case
+## The result
 
-Run the single case in isolation and read both arms of the result: with-skill score,
-without-skill score, and the delta between them. A `tool_used` grader never moves that delta; only
-the outcome graders do. If both arms score about the same, the fixture or the prompt hasn't yet
-forced a situation where the skill actually changes the result — narrow it until it does.
+```json
+{ "case": "…", "skill": "…", "agent": "…", "model": "…", "runs": 1, "nearMiss": false,
+  "score": 1, "without": 0, "delta": 1, "fired": true, "others": [], "errors": [],
+  "costUsd": 0.4, "durationMs": 124000,
+  "graders": [{ "name": "…", "type": "regex", "with": 1, "without": 0, "detail": "matched | without: no match" }] }
+```
+
+`score` and `without` are the weighted share of scored graders that passed, averaged over runs.
+`fired` is true when the skill loaded in every with-skill run. `others` lists every other skill
+that loaded. The exit code is 1 when `errors` is not empty. `--with-only` skips
+the without-skill run, to compare a variant of a skill with a result already in hand: `without`
+and `delta` are then null, as in a near-miss case.
+
+## How a run is isolated
+
+Each run gets its own copy of the fixture in its own temporary folder. The skill, and the rest of
+the collection, are installed outside that folder where the agent discovers skills, for the
+with-skill run only. The agent starts without the machine's own settings, skills or extensions
+(a skill built into the agent itself can still load), and is told to stay inside its folder. It cannot start a measurement of its own: the runner
+refuses inside a run, so no case can ask the agent to measure anything.
+
+The case and the skill's source are still on the machine. On Linux as root the runner hides
+them, and any folder named with `--hide`, from the agent's process. Anywhere else, or if a run
+names one of them anyway, the run is reported in `errors` instead of scored. Other look-alike
+material on the machine is neither hidden nor detected: for a number that must be trusted, or a
+case from an untrusted source, run inside a container.
+
+## Another agent
+
+`scripts/adapters.mjs` holds one entry per agent command-line tool, chosen with `--agent`. An
+entry says how to start the agent headless, where it discovers skills, and how to read its final
+message, its cost and which skills it loaded; the comment at the top of that file lists the
+members. Add an entry only after running a case through it end to end.
