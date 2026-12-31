@@ -1,15 +1,25 @@
 {
-  "forbiddenTerms": ["forge", "gitweave", "betterado", "mdtoc", "gitpulse", "trafficgame", "dj-lights", "linearb", "parso", "parsonson"],
-  "maxSkillBytes": 512000,
+  "frontmatterKeys": ["name", "description", "license"],
+  "neutral": {
+    "anyCase": [
+      "anthropic", "claude", "sonnet", "opus", "haiku",
+      "openai", "chatgpt", "gpt", "codex",
+      "gemini", "copilot", "windsurf", "cline", "aider", "opencode"
+    ],
+    "exactCase": [
+      "Cursor", ".cursor/", ".cursorrules", ".clinerules",
+      "Skill tool", "Task tool", "Agent tool", "Bash tool", "Read tool", "Write tool", "Edit tool", "Grep tool", "Glob tool",
+      "TodoWrite", "AskUserQuestion", "WebFetch", "WebSearch", "NotebookEdit", "ExitPlanMode", "MultiEdit", "SlashCommand",
+      "apply_patch", "update_plan"
+    ],
+    "allow": {
+      "skills/eval-authoring/scripts/adapters.mjs": ["claude"],
+      "skills/skill-dev/references/sources.md": ["claude", "openai"]
+    }
+  },
+  "forbiddenTerms": ["forge", "gitweave", "betterado", "mdtoc", "gitpulse", "trafficgame", "dj-lights", "linearb", "parso", "parsofish", "parsonson"],
   "allowedFlags": {
     "architecture": ["--help"]
   },
-  "lintExcludePaths": [
-    "evals/attest/**",
-    "evals/REPORT.md",
-    "evals/ledger.md",
-    "evals/gate-report.json",
-    "evals/results/**",
-    "evals/gate-eval*.json"
-  ]
+  "lintExcludePaths": ["evals/attest/**", "evals/REPORT.md", "evals/ledger.md"]
 }

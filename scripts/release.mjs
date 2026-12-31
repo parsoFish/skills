@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Release: bump the plugin version across every manifest that carries it, roll the CHANGELOG's
+// Release: bump the version in package.json (the only place it lives), roll the CHANGELOG's
 // "## Unreleased" section into a dated one, and print a version's CHANGELOG section for release
-// notes. Pure functions do the transforms; main() is the only part that touches disk.
+// notes. Pushing the bump to main makes .github/workflows/release.yml tag vX.Y.Z and publish the
+// GitHub release. Pure functions do the transforms; bumpAll and main touch disk.
 // Usage:
-//   node scripts/release.mjs bump <patch|minor|major> [--now <ISO date>] [--root <dir>]
+//   node scripts/release.mjs bump <patch|minor|major> ["changelog line"] [--now <ISO date>] [--root <dir>]
 //   node scripts/release.mjs changelog-section <version> [--root <dir>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const UNRELEASED_RE = /^##[ \t]+Unreleased[ \t]*$/im;
 
 /** Pure: "1.2.3" + "minor" -> "1.3.0". Throws on an unparsable version or an unknown level. */
 export function bumpVersion(version, level) {
@@ -28,38 +30,12 @@ export function isoDate(now = new Date()) {
   return now.toISOString().slice(0, 10);
 }
 
-/** Pure: "owner/repo" parsed out of a plugin.json `repository` URL. */
-export function repoSlug(repositoryUrl) {
-  const m = /github\.com[:/]+([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(repositoryUrl ?? '');
-  if (!m) throw new Error(`release: cannot derive owner/repo from repository "${repositoryUrl}"`);
-  return m[1];
-}
-
-/** Pure: plugin.json with only `version` replaced. */
-export function updatePluginManifest(manifest, version) {
-  return { ...manifest, version };
-}
-
-/** Pure: package.json with only `version` replaced; every other key is preserved untouched. */
-export function updatePackageManifest(manifest, version) {
-  return { ...manifest, version };
-}
-
-/**
- * Pure: marketplace.json with the named plugin entry's version and source pin rewritten to the
- * shape `claude plugin validate --strict` actually accepts: {source, repo, ref}. A `ref`/`sha`
- * pair on the entry itself is not a valid field there.
- */
-export function updateMarketplaceManifest(manifest, version, { pluginName, repo }) {
-  let found = false;
-  const plugins = (manifest.plugins ?? []).map(p => {
-    if (p.name !== pluginName) return p;
-    found = true;
-    // `url` + https: the `github` source type clones over SSH and fails on a machine without a GitHub key.
-    return { ...p, version, source: { source: 'url', url: `https://github.com/${repo}.git`, ref: `v${version}` } };
-  });
-  if (!found) throw new Error(`release: no marketplace entry named "${pluginName}"`);
-  return { ...manifest, plugins };
+/** Pure: one more line at the top of the "## Unreleased" section. */
+export function addUnreleased(changelog, line) {
+  const heading = UNRELEASED_RE.exec(changelog);
+  if (!heading) throw new Error('release: CHANGELOG.md has no "## Unreleased" section');
+  const at = heading.index + heading[0].length;
+  return `${changelog.slice(0, at)}\n- ${line.replace(/^-\s*/, '')}${changelog.slice(at)}`;
 }
 
 /**
@@ -68,16 +44,14 @@ export function updateMarketplaceManifest(manifest, version, { pluginName, repo 
  * it has nothing in it — bumping with nothing to release is a mistake, not a no-op.
  */
 export function rollChangelog(changelog, version, date) {
-  const heading = /^##[ \t]+Unreleased[ \t]*$/im.exec(changelog);
+  const heading = UNRELEASED_RE.exec(changelog);
   if (!heading) throw new Error('release: CHANGELOG.md has no "## Unreleased" section');
   const afterHeading = heading.index + heading[0].length;
   const next = /^##[ \t]+/m.exec(changelog.slice(afterHeading));
   const sectionEnd = next ? afterHeading + next.index : changelog.length;
   const body = changelog.slice(afterHeading, sectionEnd).replace(/^\n+/, '').replace(/\n+$/, '\n');
   if (!body.trim()) throw new Error('release: "## Unreleased" section is empty — nothing to release');
-  const before = changelog.slice(0, heading.index);
-  const after = changelog.slice(sectionEnd);
-  const rebuilt = `${before}## Unreleased\n\n## ${version} — ${date}\n${body}\n${after}`;
+  const rebuilt = `${changelog.slice(0, heading.index)}## Unreleased\n\n## ${version} — ${date}\n${body}\n${changelog.slice(sectionEnd)}`;
   return rebuilt.replace(/\n{3,}/g, '\n\n');
 }
 
@@ -92,62 +66,36 @@ export function changelogSection(changelog, version) {
   return changelog.slice(heading.index, end).trim() + '\n';
 }
 
-function readJson(path) { return JSON.parse(readFileSync(path, 'utf8')); }
-function writeJson(path, obj) { writeFileSync(path, JSON.stringify(obj, null, 2) + '\n'); }
-
-/** Orchestrates the pure transforms above across the four files that carry version/CHANGELOG state. */
-export function bumpAll(root, level, { now = new Date() } = {}) {
-  const pluginPath = join(root, '.claude-plugin', 'plugin.json');
-  const marketplacePath = join(root, '.claude-plugin', 'marketplace.json');
-  const packagePath = join(root, 'package.json');
-  const changelogPath = join(root, 'CHANGELOG.md');
-
-  const plugin = readJson(pluginPath);
-  const version = bumpVersion(plugin.version, level);
-  const date = isoDate(now);
-  const repo = repoSlug(plugin.repository);
-
-  writeJson(pluginPath, updatePluginManifest(plugin, version));
-  writeJson(marketplacePath, updateMarketplaceManifest(readJson(marketplacePath), version, { pluginName: plugin.name, repo }));
-  writeJson(packagePath, updatePackageManifest(readJson(packagePath), version));
-  writeFileSync(changelogPath, rollChangelog(readFileSync(changelogPath, 'utf8'), version, date));
-
-  return { version, date, repo };
-}
-
-function usage() {
-  console.error([
-    'release: usage:',
-    '  node scripts/release.mjs bump <patch|minor|major> [--now <ISO date>]',
-    '  node scripts/release.mjs changelog-section <version>',
-  ].join('\n'));
+/** package.json's version and the CHANGELOG move together, or (on a throw) not at all. `note`
+ * adds the release's changelog line first, so one command is the whole release. */
+export function bumpAll(root, level, { now = new Date(), note } = {}) {
+  const packagePath = join(root, 'package.json'), changelogPath = join(root, 'CHANGELOG.md');
+  const pkg = JSON.parse(readFileSync(packagePath, 'utf8'));
+  const version = bumpVersion(pkg.version, level), date = isoDate(now);
+  const changelog = readFileSync(changelogPath, 'utf8');
+  const rolled = rollChangelog(note ? addUnreleased(changelog, note) : changelog, version, date);
+  writeFileSync(packagePath, JSON.stringify({ ...pkg, version }, null, 2) + '\n');
+  writeFileSync(changelogPath, rolled);
+  return { version, date };
 }
 
 function main() {
+  const flags = {}, positional = [];
   const args = process.argv.slice(2);
-  const flag = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-  const root = flag('--root', ROOT);
-  const [cmd, arg] = args;
-
-  if (cmd === 'bump') {
-    if (!['patch', 'minor', 'major'].includes(arg)) { usage(); process.exit(1); }
-    const nowFlag = flag('--now', null);
-    try {
-      const { version, date } = bumpAll(root, arg, { now: nowFlag ? new Date(nowFlag) : new Date() });
+  for (let i = 0; i < args.length; i++) args[i].startsWith('--') ? (flags[args[i]] = args[++i]) : positional.push(args[i]);
+  const root = flags['--root'] ?? ROOT;
+  const [cmd, arg, note, ...rest] = positional;
+  try {
+    if (cmd === 'bump' && ['patch', 'minor', 'major'].includes(arg) && !rest.length) {
+      const { version, date } = bumpAll(root, arg, { now: flags['--now'] ? new Date(flags['--now']) : new Date(), note });
       console.log(`release: bumped to ${version} (${date})`);
-    } catch (err) { console.error(err.message); process.exit(1); }
-    return;
-  }
-  if (cmd === 'changelog-section') {
-    if (!arg) { usage(); process.exit(1); }
-    try {
-      const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
-      process.stdout.write(changelogSection(changelog, arg));
-    } catch (err) { console.error(err.message); process.exit(1); }
-    return;
-  }
-  usage();
-  process.exit(1);
+    } else if (cmd === 'changelog-section' && arg && !note) {
+      process.stdout.write(changelogSection(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), arg));
+    } else {
+      console.error('release: usage:\n  node scripts/release.mjs bump <patch|minor|major> ["changelog line"] [--now <ISO date>]\n  node scripts/release.mjs changelog-section <version>');
+      process.exit(1);
+    }
+  } catch (err) { console.error(err.message); process.exit(1); }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
