@@ -3,6 +3,8 @@
 All notable changes to this repo. Conventional commits drive entries; one line per skill change.
 
 ## Unreleased
+
+## 0.3.0 — 2026-12-31
 - feat!: the plugin marketplace channel is removed; one command now installs every skill for every agent on a machine: `npx skills add parsoFish/skills -g -y`. An install made through the marketplace stops updating: run `claude plugin uninstall parso-skills@parso-skills`, then that command.
 - feat!: a skill ships no test files (they were 38% of every installed byte). What a user installs fell from 691,703 bytes in 106 files to 71,819 bytes in 16.
 - feat(architecture)!: JavaScript and TypeScript only. One script writes components, import cycles, dependencies and drift against a declared model under `docs/architecture/`, and the agent writes `overview.md` from them. Removed: the Terraform and Go engines; the LikeC4 and dependency-cruiser kit; the API, jobs, UI, tests, environment, delivery, extension-point and decision-record extractors; the staged agent review, guard and interview; the HTML bundle; the agent map; `--out` and the `docs/reference/` layout.

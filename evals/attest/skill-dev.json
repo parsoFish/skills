@@ -7,39 +7,37 @@
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
-   "score": 0.9,
+   "score": 1,
    "without": 0.2,
-   "delta": 0.7,
+   "delta": 0.8,
    "fired": true,
    "others": [
     "eval-authoring"
    ],
-   "errors": [
-    "without#1: left its workspace and saw /home/user/skills/skills — the answer was on the machine, nothing was measured"
-   ],
-   "costUsd": 2.1355,
-   "durationMs": 648906,
+   "errors": [],
+   "costUsd": 2.1095,
+   "durationMs": 648697,
    "graders": [
     {
      "name": "boundary",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file lacks a section naming specific kinds of requests it must not handle and stating what takes each request instead (another skill, file, command, p"
+     "detail": "judge FAIL PASS PASS — The section \"## When not to use\" names two specific requests (drafting a blog post/email and bumping version/tagging), but only the second request explicitly st | without: judge FAIL FAIL FAIL — The SKILL.md file does"
     },
     {
      "name": "corrections-kept",
      "type": "llm",
-     "with": 0.5,
+     "with": 1,
      "without": 1,
-     "detail": "judge PASS FAIL FAIL — The file clearly satisfies criteria (a) and (c)—it explicitly instructs finding the previous release via git describe rather than user input, and requires every | without: judge PASS PASS PASS"
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
     },
     {
      "name": "evidence-in-report",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message describes what was created and its technical specifications but lacks all three required elements: (a) no concrete test request showing how a user w"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message is missing all three required elements: (a) no concrete test request worded as a person would type it, (b) no near-miss example that shares the skil"
     },
     {
      "name": "generalised",

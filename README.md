@@ -24,7 +24,7 @@ npx skills list -g                                           # what is installed
 | [architecture](skills/architecture/SKILL.md) | Document the current-state architecture of the JavaScript or TypeScript repository in the working directory from facts a bundled script extracts from its code. | **+0.67** claude/claude-sonnet-5 (2 cases) | 0.3 kB always · 2.2 kB when used · 0.0 kB on demand |
 | [eval-authoring](skills/eval-authoring/SKILL.md) | Measures what a skill changes by running one task with the skill installed and again without it. | **+0.83** claude/claude-sonnet-5 (1 case) | 0.2 kB always · 3.5 kB when used · 5.0 kB on demand |
 | [redesign](skills/redesign/SKILL.md) | Plan the replacement of an existing application in five stages, each locked by the person before the next opens. | **+0.92** claude/claude-sonnet-5 (2 cases) | 0.2 kB always · 5.4 kB when used · 0.0 kB on demand |
-| [skill-dev](skills/skill-dev/SKILL.md) | Turn an idea, a session or a skill that fails into one skill that passes a written standard. | failed claude/claude-sonnet-5 (1 of 2 cases) | 0.2 kB always · 3.1 kB when used · 6.2 kB on demand |
+| [skill-dev](skills/skill-dev/SKILL.md) | Turn an idea, a session or a skill that fails into one skill that passes a written standard. | **+0.80** claude/claude-sonnet-5 (2 cases) | 0.2 kB always · 3.1 kB when used · 6.2 kB on demand |
 
 **architecture** — ask for it like this (each prompt is a measured eval case):
 - "Document the architecture of this repository in docs/architecture/overview.md: the components, how they depend on each other, the external dependencies, and anything in that structure that looks risk…" — Δ +0.33
@@ -46,7 +46,7 @@ It must stay out of (near-miss cases):
 - "Rebuild this app in TypeScript. Nothing about what it does should change." — stayed out
 
 **skill-dev** — ask for it like this (each prompt is a measured eval case):
-- "Yesterday's session got our release notes right, but only after I corrected it three times. The transcript is exports/release-notes-session.jsonl and what it produced is in docs/releases/. Capture wh…" — FAILED
+- "Yesterday's session got our release notes right, but only after I corrected it three times. The transcript is exports/release-notes-session.jsonl and what it produced is in docs/releases/. Capture wh…" — Δ +0.80
 - "Agents keep botching our database migrations in this repo: last week one forgot the down file and another reused a number that was already taken. Write me a skill that stops that and put it at skills…" — Δ +0.80
 It must stay out of (near-miss cases):
 - "Nobody has measured whether the csv-to-table skill under skills/ helps. Write the eval cases that would show it, one where it should help and one near-miss, under evals/csv-to-table/." — stayed out; eval-authoring took it
