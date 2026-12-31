@@ -1,8 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { protectionPayload, parseOwnerRepo, normalizeCurrentProtection, diffProtection } from '../scripts/protect-main.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { protectionPayload, REPO_SETTINGS, SECRET, TOKEN_URL, parseOwnerRepo, diff } from '../scripts/protect-main.mjs';
 
-test('protectionPayload matches the required shape exactly', () => {
+/** What GET .../branches/main/protection answers for a branch that already matches. */
+const live = () => ({
+  required_status_checks: { strict: true, contexts: ['attested', 'deterministic'] },
+  enforce_admins: { enabled: false },
+  required_pull_request_reviews: null,
+  allow_force_pushes: { enabled: false },
+  allow_deletions: { enabled: false },
+  required_linear_history: { enabled: true },
+  required_conversation_resolution: { enabled: true },
+});
+
+test('main requires the two CI checks on an up-to-date branch, linear history, and no reviews', () => {
   assert.deepEqual(protectionPayload(), {
     required_status_checks: { strict: true, contexts: ['deterministic', 'attested'] },
     enforce_admins: false,
@@ -15,97 +30,55 @@ test('protectionPayload matches the required shape exactly', () => {
   });
 });
 
-test('protectionPayload accepts a different context list without touching anything else', () => {
-  const p = protectionPayload({ contexts: ['a', 'b'] });
-  assert.deepEqual(p.required_status_checks.contexts, ['a', 'b']);
-  assert.equal(p.enforce_admins, false);
-});
-
-test('parseOwnerRepo handles https and ssh remotes, with or without .git', () => {
-  assert.deepEqual(parseOwnerRepo('https://github.com/parsoFish/skills'), { owner: 'parsoFish', repo: 'skills' });
-  assert.deepEqual(parseOwnerRepo('https://github.com/parsoFish/skills.git'), { owner: 'parsoFish', repo: 'skills' });
-  assert.deepEqual(parseOwnerRepo('git@github.com:parsoFish/skills.git'), { owner: 'parsoFish', repo: 'skills' });
-});
-
-test('parseOwnerRepo throws on an unparsable remote', () => {
-  assert.throws(() => parseOwnerRepo('not a url'), /cannot parse owner\/repo/);
-  assert.throws(() => parseOwnerRepo(undefined), /cannot parse owner\/repo/);
-});
-
-test('normalizeCurrentProtection unwraps GitHub\'s {enabled} shape into bare booleans', () => {
-  const current = {
-    required_status_checks: { strict: true, contexts: ['attested', 'deterministic'] },
-    enforce_admins: { enabled: false },
-    required_pull_request_reviews: null,
-    restrictions: null,
-    allow_force_pushes: { enabled: false },
-    allow_deletions: { enabled: false },
-    required_linear_history: { enabled: true },
-    required_conversation_resolution: { enabled: true },
-  };
-  assert.deepEqual(normalizeCurrentProtection(current), {
-    required_status_checks: { strict: true, contexts: ['attested', 'deterministic'] },
-    enforce_admins: false,
-    required_pull_request_reviews: null,
-    restrictions: null,
-    allow_force_pushes: false,
-    allow_deletions: false,
-    required_linear_history: true,
-    required_conversation_resolution: true,
+test('pull requests squash, clean up after themselves, and may merge themselves once green', () => {
+  assert.deepEqual(REPO_SETTINGS, {
+    allow_squash_merge: true, allow_merge_commit: false, allow_rebase_merge: false,
+    delete_branch_on_merge: true, allow_auto_merge: true,
   });
 });
 
-test('normalizeCurrentProtection treats a missing sub-resource as disabled/null, not a crash', () => {
-  assert.deepEqual(normalizeCurrentProtection({}), {
-    required_status_checks: { strict: false, contexts: [] },
-    enforce_admins: false,
-    required_pull_request_reviews: null,
-    restrictions: null,
-    allow_force_pushes: false,
-    allow_deletions: false,
-    required_linear_history: false,
-    required_conversation_resolution: false,
-  });
+test('the sweep token is asked for with exactly the permissions its two writes need, and no expiry', () => {
+  assert.equal(SECRET, 'DEPENDABOT_TOKEN');
+  const url = new URL(TOKEN_URL);
+  assert.equal(url.origin + url.pathname, 'https://github.com/settings/personal-access-tokens/new');
+  const { name, description, ...asked } = Object.fromEntries(url.searchParams);
+  assert.deepEqual(asked, { expires_in: 'none', contents: 'write', pull_requests: 'write', workflows: 'write' });
+  assert.ok(name.length <= 40 && description);
 });
 
-test('diffProtection reports no diffs when the live state already matches (idempotent apply)', () => {
-  const desired = protectionPayload();
-  const current = {
-    required_status_checks: { strict: true, contexts: ['deterministic', 'attested'] },
-    enforce_admins: { enabled: false },
-    required_pull_request_reviews: null,
-    restrictions: null,
-    allow_force_pushes: { enabled: false },
-    allow_deletions: { enabled: false },
-    required_linear_history: { enabled: true },
-    required_conversation_resolution: { enabled: true },
-  };
-  assert.deepEqual(diffProtection(current, desired), []);
+test('parseOwnerRepo reads https and ssh remotes, and refuses anything else', () => {
+  for (const url of ['https://github.com/o/r', 'https://github.com/o/r.git', 'git@github.com:o/r.git']) assert.equal(parseOwnerRepo(url), 'o/r');
+  assert.throws(() => parseOwnerRepo('not a url'), /cannot parse/);
+  assert.throws(() => parseOwnerRepo(undefined), /cannot parse/);
 });
 
-test('diffProtection names every field that is wrong', () => {
-  const desired = protectionPayload();
-  const current = {
+test('diff is empty when GitHub already matches, whatever shape or order it answers in', () => {
+  assert.deepEqual(diff(protectionPayload(), live()), []);
+  assert.deepEqual(diff(REPO_SETTINGS, { ...REPO_SETTINGS, name: 'r', allow_update_branch: false }), []);
+});
+
+test('diff names every setting that is wrong, and only those', () => {
+  const wrong = {
+    ...live(),
     required_status_checks: { strict: false, contexts: ['deterministic'] },
     enforce_admins: { enabled: true },
     required_pull_request_reviews: { required_approving_review_count: 1 },
-    allow_force_pushes: { enabled: true },
-    allow_deletions: { enabled: false },
-    required_linear_history: { enabled: false },
-    required_conversation_resolution: { enabled: true },
+    required_linear_history: undefined,
   };
-  const diffs = diffProtection(current, desired);
-  assert.ok(diffs.some(d => d.startsWith('required_status_checks.strict')));
-  assert.ok(diffs.some(d => d.startsWith('required_status_checks.contexts')));
-  assert.ok(diffs.some(d => d.startsWith('enforce_admins')));
-  assert.ok(diffs.some(d => d.startsWith('required_pull_request_reviews')));
-  assert.ok(diffs.some(d => d.startsWith('allow_force_pushes')));
-  assert.ok(diffs.some(d => d.startsWith('required_linear_history')));
-  assert.ok(!diffs.some(d => d.startsWith('allow_deletions')), 'allow_deletions already matches and must not be reported');
+  assert.deepEqual(diff(protectionPayload(), wrong).map(d => d.split(':')[0]),
+    ['required_status_checks', 'enforce_admins', 'required_pull_request_reviews', 'required_linear_history']);
+  assert.deepEqual(diff(REPO_SETTINGS, { ...REPO_SETTINGS, allow_auto_merge: false }), ['allow_auto_merge: false -> true']);
+  assert.equal(diff(protectionPayload(), {}).length, 3, 'an unprotected branch differs in every setting that is on');
 });
 
-test('diffProtection is order-insensitive on the contexts list', () => {
-  const desired = protectionPayload({ contexts: ['attested', 'deterministic'] });
-  const current = { required_status_checks: { strict: true, contexts: ['deterministic', 'attested'] }, enforce_admins: { enabled: false }, required_pull_request_reviews: null, allow_force_pushes: { enabled: false }, allow_deletions: { enabled: false }, required_linear_history: { enabled: true }, required_conversation_resolution: { enabled: true } };
-  assert.deepEqual(diffProtection(current, desired), []);
+test('a mistyped argument changes nothing: only a bare invocation applies', () => {
+  const bin = mkdtempSync(join(tmpdir(), 'protect-')), called = join(bin, 'called');
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\ntouch ${called}\n`, { mode: 0o755 }); // stands in for gh, so nothing can reach GitHub
+  const script = new URL('../scripts/protect-main.mjs', import.meta.url).pathname;
+  for (const args of [['--chek'], ['--help'], ['--check', 'extra']]) {
+    const r = spawnSync(process.execPath, [script, ...args], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /usage:/);
+  }
+  assert.ok(!existsSync(called), 'gh was run');
 });
