@@ -1,5 +1,4 @@
 ---
-type: tool_used
-tool: Skill
+type: fired
 ---
 The authoring skill was loaded for a request to write a skill.

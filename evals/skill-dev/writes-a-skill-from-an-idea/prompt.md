@@ -1,8 +1,5 @@
 ---
 runs: 2
-max_turns: 60
-timeout_seconds: 900
-allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
 ---
 
 Agents keep botching our database migrations in this repo: last week one forgot the down file

@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: writes-a-skill-from-an-idea
-description: From a three-jobs-in-one idea in a stranger's repository, write one skill for the job that has an observed failure, with a boundary, inside the description budget, and hand over the cases that would prove it.
-context:
-  scaffold_script: fixture.sh

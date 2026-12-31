@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: leaves-using-a-skill-alone
-description: A request to use a skill that already exists shares the authoring skill's vocabulary but is not a request to write or revise one, so the authoring skill stays out and the work still gets done.
-context:
-  scaffold_script: fixture.sh

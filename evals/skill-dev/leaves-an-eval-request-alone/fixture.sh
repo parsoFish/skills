@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A stranger's repository that already holds a finished skill and a file to use it on. The
-# request is to use that skill, not to write or revise one.
+# request is to measure that skill, not to write or revise it.
 set -e
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 mkdir -p skills/csv-to-table/scripts data docs
 cat > skills/csv-to-table/SKILL.md << 'MD'
 ---
@@ -20,6 +21,7 @@ Turn one CSV file into one markdown table.
 ## When not to use
 
 - Analysing or charting the data: do that directly.
+- Reading a spreadsheet file that is not CSV: export it to CSV first.
 MD
 cat > skills/csv-to-table/scripts/convert.mjs << 'JS'
 #!/usr/bin/env node

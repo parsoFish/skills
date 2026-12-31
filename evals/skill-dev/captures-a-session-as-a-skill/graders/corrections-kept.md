@@ -14,7 +14,8 @@ Score 1 only if the file instructs all three:
 (c) give every breaking entry a migration line that says what the customer must change, and end
     each entry with its ticket reference.
 
-Score 0 if any of the three is missing.
+Score 0 if any of the three is missing, or is left to a script the file only tells the agent to
+run: the file is all the next reader has.
 
 This is a guard, not a discriminator: a capable agent captures the corrections without help.
 It is here so that generalising the skill (see `generalised`) cannot pass by dropping them.

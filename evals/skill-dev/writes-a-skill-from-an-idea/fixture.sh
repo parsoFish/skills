@@ -2,6 +2,7 @@
 # A stranger's service repository with a house procedure for database migrations that nothing
 # documents: numbered SQL files, a paired down file, a manifest, and a check script. No skills yet.
 set -e
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 mkdir -p db/migrations tools src
 cat > package.json << 'JSON'
 {

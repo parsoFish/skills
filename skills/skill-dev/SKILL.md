@@ -6,106 +6,82 @@ license: MIT
 
 # Skill dev
 
-Turn an idea or a session into one skill that passes a written standard, with the cases that
-prove it.
+Turn an idea, a session or a skill that fails into one skill that passes a written standard.
 
-## 1. Read the standard
+## 1. Settle the job
 
-Read [references/standard.md](references/standard.md) in full before anything else. The steps
-below cite its rule IDs (S01 to S25) instead of repeating them. Its source keys resolve in
-[references/sources.md](references/sources.md); open that only to dispute a rule.
+Read [references/standard.md](references/standard.md) in full first: the steps cite its rules.
+For a session (this conversation, or an exported transcript and what it produced), read
+[references/session.md](references/session.md) next.
 
-## 2. Settle the job
-
-Write these three lines from what the user or the session already gave, then go on without
-asking for confirmation. Ask, one question at a time with the answer you recommend, only for a
-line you cannot write; with nobody to answer, state your assumption instead.
+Write three lines from what the user, the session or the skill being revised already gave, and
+from how the repository does the job today: its scripts, its checks, its output. Ask only for
+a line you cannot write; do not stop for confirmation.
 
 - **Job**: one sentence, one verb, one object (S01).
-- **Failure**: what an agent got wrong, or a person had to correct, in a real run (S02).
-- **Near-misses**: two requests that share the job's words but belong elsewhere, and where each
-  goes (S03).
+- **Failure**: the observed failure the skill ends (S02).
+- **Near-misses**: two requests that share the job's words but belong elsewhere, each with what
+  takes it instead: a skill, file, command or person by name, or the agent with no skill (S03).
 
-A skill does one job even when the request asks for several in one: write the job that has a
-Failure, leave the others out of it, and report them as skills to request separately.
+A request for several jobs in one skill still gets one: the job with a Failure. The others are
+near-misses, done with no skill until each has its own, and step 5 reports them. With no
+Failure to write, write no skill and say why; else go straight on to step 2.
 
-If the input is a session (this conversation, or an exported transcript and the output it
-produced), read [references/session.md](references/session.md) first: it derives the three lines
-from what happened. If it is an existing skill to revise, derive them from its current text.
+## 2. Draft
 
-Stop, and say why, when no Failure can be written, the work will not recur, or a check alone
-would end the Failure (propose the check instead).
-
-## 3. Draft
-
-Write `SKILL.md` in this shape (S05 to S13). Its folder is named as its `name` and sits where
-the user said, or else under `skills/` in the working directory, wherever this skill itself is
-installed. Leave the `license` line out when the destination repository has no license.
+Put the folder at the path the user gave, else at `skills/` plus its `name` under the working
+directory, never inside an installed skill's folder. `SKILL.md` has this shape:
 
 ```markdown
 ---
 name: the-folder-name
 description: The outcome in one clause. Use when asked to do the first branch, or the second.
-license: the destination repository's license
+license: the destination repository's license, or no such line
 ---
 
 # Title
 
 The Job line.
 
-## 1. First step, ending on a condition the agent can check
+## 1. A step, ending on a condition the agent can check
 
 ## When not to use
 
-- A near-miss request: where it goes instead.
+- The first near-miss, as a person would ask it: what takes it instead.
+- The second, the same way.
 ```
 
-Give work that every run would repeat to a script, test first (S18, S19). Move what only one
-branch needs into `references/` (S15).
+The draft is done when its steps hold every convention that ends the Failure and run the
+repository's own check where one exists (S18).
 
-## 4. Cut
+## 3. Cut
 
-Delete every sentence whose removal would not change what the agent does (S10). Then check each
-rule from S01 to S19 against the draft and fix what fails; measure the budgets of S14 with
-`wc -c`, counting all of `SKILL.md` as its body.
+Delete every sentence whose removal would not change what the agent does (S10). Then read the
+draft against each rule of the standard above its Evidence section, measuring S14 with `wc -c`,
+until none fails.
 
-## 5. Prove
+## 4. Prove
 
-Use the `eval-authoring` skill to write and run two cases (S20 to S24):
+Load the `eval-authoring` skill by name. If it does not load it is not installed: do not look
+for it, and write no case. Else use it to write two cases under `evals/` in the working
+directory, and run them once the user agrees to what the runs cost:
 
 - an outcome case: the task as a person would type it, with graders that score the Failure;
 - a near-miss case: the first near-miss, on which the new skill stays silent.
 
-Without that skill installed, write no case in any form: the report carries the two prompts and
-the word "unmeasured".
+## 5. Report
 
-## 6. Hand over
-
-- The user said where the skill goes: it is there already. Go no further.
-- A skills repository is known (you are in one, or the user or their standing instructions name
-  one): add the skill and its cases there on a new branch, in a fresh clone if you are elsewhere,
-  follow that repository's agent instructions file, and open a pull request with the report as
-  its body.
-- Otherwise the skill's folder stays under `skills/` in the working directory, ready to copy.
-
-Make your final reply this report, every line filled. It is the pull request body when there
-is one; save it to no file.
+End with this as your reply, saved to no file:
 
 ```text
-Job:
-Failure:
-Near-misses:
-Left out: jobs asked for but not written, each a skill to request
-Bytes: name plus description, SKILL.md body, references
+Left out: jobs asked for but not written
 Outcome case: its path and delta, or its prompt and "unmeasured"
 Near-miss case: its path and result, or its prompt and "unmeasured"
-To review: the rules marked review that a second reader should check
-Where it is: the pull request, or the folder ready to copy
 ```
 
 ## When not to use
 
-- Writing, running or fixing an eval case on its own: use the `eval-authoring` skill.
-- Using, installing or publishing a skill that exists: follow that skill, or the repository's
-  agent instructions file.
+- Writing, running or fixing an eval case for a skill that exists: use the `eval-authoring` skill.
+- Using, installing or publishing a skill: follow that skill, or the repository's agent
+  instructions file.
 - Writing agent instructions, a prompt or a document that is not a skill folder: edit that file.
