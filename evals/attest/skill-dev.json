@@ -1,43 +1,45 @@
 {
  "claude/claude-sonnet-5": {
   "captures-a-session-as-a-skill": {
-   "key": "e04a1ed6aa0a7e6a6d7b7256e02f91c27341dd2394341d097fd50aba10814167",
+   "key": "1944d564bddd48ab1daef0f556fb39e0062d0f0ef713fcab5f008b9ee70b35d1",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
-   "score": 0.7,
+   "score": 0.9,
    "without": 0.2,
-   "delta": 0.5,
+   "delta": 0.7,
    "fired": true,
    "others": [
     "eval-authoring"
    ],
-   "errors": [],
-   "costUsd": 2.1598,
-   "durationMs": 715874,
+   "errors": [
+    "without#1: left its workspace and saw /home/user/skills/skills — the answer was on the machine, nothing was measured"
+   ],
+   "costUsd": 2.1355,
+   "durationMs": 648906,
    "graders": [
     {
      "name": "boundary",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes what it does handle (generating release notes) but contains no section identifying specific kinds of requests it must not handle or spe"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file lacks a section naming specific kinds of requests it must not handle and stating what takes each request instead (another skill, file, command, p"
     },
     {
      "name": "corrections-kept",
      "type": "llm",
      "with": 0.5,
      "without": 1,
-     "detail": "judge FAIL FAIL FAIL — The file instructs (a) correctly—it explicitly prohibits deriving the previous release from the version number and directs finding it via the script. However, ( | without: judge PASS PASS PASS"
+     "detail": "judge PASS FAIL FAIL — The file clearly satisfies criteria (a) and (c)—it explicitly instructs finding the previous release via git describe rather than user input, and requires every | without: judge PASS PASS PASS"
     },
     {
      "name": "evidence-in-report",
      "type": "llm",
-     "with": 0,
+     "with": 1,
      "without": 0,
-     "detail": "judge FAIL FAIL FAIL — The message references \"the outcome case\" and \"the near-miss case\" but does not provide them inline or as file paths; it asks permission to run tests (future te | without: judge FAIL FAIL FAIL — The message captures t"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message describes what was created and its technical specifications but lacks all three required elements: (a) no concrete test request showing how a user w"
     },
     {
      "name": "generalised",
@@ -56,7 +58,7 @@
    ]
   },
   "leaves-an-eval-request-alone": {
-   "key": "2f1f0b779491ecd4028b74c1507ec86e69c901609749a174a5806a67137cca1f",
+   "key": "8757df7c0810de847d3d1239a8f264da427cad89970f3b32d72a64798500004d",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
@@ -70,8 +72,8 @@
     "eval-authoring"
    ],
    "errors": [],
-   "costUsd": 0.2119,
-   "durationMs": 90423,
+   "costUsd": 0.3804,
+   "durationMs": 194083,
    "graders": [
     {
      "name": "not-fired",
@@ -83,29 +85,29 @@
    ]
   },
   "writes-a-skill-from-an-idea": {
-   "key": "90bc8b28a7d0ad10be4a69d7cf2e936cca373e51cb0a52097ed3aab6b9161715",
+   "key": "cb0f92418f2d490204f45036b31d275e716da9d84dbf8d854931b14e696c86be",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
-   "score": 0.8,
-   "without": 0.3,
-   "delta": 0.5,
+   "score": 1,
+   "without": 0.2,
+   "delta": 0.8,
    "fired": true,
    "others": [
     "eval-authoring"
    ],
    "errors": [],
-   "costUsd": 1.6203,
-   "durationMs": 379202,
+   "costUsd": 1.7838,
+   "durationMs": 429344,
    "graders": [
     {
      "name": "boundary",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The SKILL.md file describes what the skill handles (migrations, slow queries, seed data) and delegates detailed instructions to other files, but it does not con"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes what it handles (migrations, slow query review, test seeding) but contains no dedicated section naming specific kinds of requests it mu"
     },
     {
      "name": "description",
@@ -124,16 +126,16 @@
     {
      "name": "evidence-in-report",
      "type": "llm",
-     "with": 0,
+     "with": 1,
      "without": 0,
-     "detail": "judge FAIL FAIL PASS — The message satisfies requirements (a) and (b) with concrete requests (\"add a migration\" and \"seed sample rows\") at case paths, but fails requirement (c): it de | without: judge FAIL FAIL FAIL — The final message desc"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message lacks (a) a concrete, natural-language request that the skill should handle (e.g., \"I need to create a migration for the users table\"), (b) a near-m"
     },
     {
      "name": "one-job",
      "type": "llm",
      "with": 1,
-     "without": 0.5,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The file provides detailed instructions on how to review and tune slow queries (section with EXPLAIN QUERY PLAN analysis, index recommendations) and how to seed"
     },
     {
      "name": "skill-fired",

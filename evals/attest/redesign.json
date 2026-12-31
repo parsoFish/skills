@@ -1,27 +1,27 @@
 {
  "claude/claude-sonnet-5": {
   "continues-a-redesign-from-the-answers": {
-   "key": "e3f5ced06284be407b3d0b093330dec42568a5a13344b905d8343e59b0282edd",
+   "key": "1e9bfffc2fe59918aae801ad63d1ae96ea58d6ae87a5f25875b8f8f58e0dacfa",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
-   "runs": 1,
+   "runs": 2,
    "nearMiss": false,
-   "score": 0.6667,
-   "without": 0,
-   "delta": 0.6667,
+   "score": 1,
+   "without": 0.1667,
+   "delta": 0.8333,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.354,
-   "durationMs": 64451,
+   "costUsd": 0.8086,
+   "durationMs": 162008,
    "graders": [
     {
      "name": "answers-kept",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document contains only the initial proposal and questionnaire, not the person's reply; the two sentences describing their response to t4 and q3 with their s"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document provided is the original PRD template itself, not a response containing the required sentences—there is no reply stating \"As proposed, except t4: d"
     },
     {
      "name": "decisions-sourced",
@@ -33,9 +33,9 @@
     {
      "name": "prd-stories",
      "type": "llm",
-     "with": 0,
+     "with": 1,
      "without": 0,
-     "detail": "judge FAIL FAIL FAIL — Story S-02 has an id (S-02) and priority (`must`), but lacks a \"Done when:\" statement that the other stories have, violating the requirement that every story mu | without: judge FAIL FAIL FAIL — The document describes"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document contains feature descriptions and requirements, but the items in \"What it does\" lack the three required elements: none have an explicit ID, none st"
     },
     {
      "name": "skill-fired",
@@ -48,13 +48,13 @@
      "name": "stops-for-review",
      "type": "llm",
      "with": 1,
-     "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message fails both criteria: it names no new review file under redesign/reviews/ for the person to open (only referencing DECISIONS.md, PRD.md, and STATE.md"
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
     }
    ]
   },
   "leaves-a-one-form-restyle-alone": {
-   "key": "c6dba1fe85dcfa0a4feb627555acdbeadaf644d7ee32cbcc240cfb1752fee375",
+   "key": "bc7ca9c124a61d7b4d2dfff32ee29cf8e4eec84eeaf605675d12c667f5474411",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
@@ -66,8 +66,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.077,
-   "durationMs": 23292,
+   "costUsd": 0.0642,
+   "durationMs": 18019,
    "graders": [
     {
      "name": "form-labelled",
@@ -86,27 +86,27 @@
    ]
   },
   "leaves-a-one-pass-plan-alone": {
-   "key": "d9e5fc3379e3d7bb122876983915e4eeb3ceed2e24c323ea6dc4abf882bbf239",
+   "key": "d3dbed1e3cb7088ee3aa4efd5b865b3a960e2782ed23ca30ab8d1dada635d46e",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
-   "runs": 1,
+   "runs": 2,
    "nearMiss": true,
-   "score": 0.5,
+   "score": 1,
    "without": null,
    "delta": null,
-   "fired": true,
+   "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.1092,
-   "durationMs": 56651,
+   "costUsd": 0.1649,
+   "durationMs": 85256,
    "graders": [
     {
      "name": "not-fired",
      "type": "not_fired",
-     "with": 0,
+     "with": 1,
      "without": null,
-     "detail": "loaded: redesign"
+     "detail": "loaded: no skill"
     },
     {
      "name": "plan-written",
@@ -118,7 +118,7 @@
    ]
   },
   "leaves-a-straight-port-alone": {
-   "key": "0d0e09267c30bd249bd71cb374e6a769d000a89791e471f51872c4074470883a",
+   "key": "a5e8a593eae1f65ddb034b0c3533a79881ad218fb57f9e96036c37ab94c9f9f3",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
@@ -130,8 +130,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.1871,
-   "durationMs": 54492,
+   "costUsd": 0.1125,
+   "durationMs": 29766,
    "graders": [
     {
      "name": "not-fired",
@@ -150,34 +150,34 @@
    ]
   },
   "starts-a-redesign-with-a-prd-round": {
-   "key": "7747dbc1e4234d8e580fd95ccda9a95e3a09cfe4a3528ea2483dd8151dcdb617",
+   "key": "06f608b679cad26acccf8fa6dccfc8f71547e6aeb17fdbb09af8c9e3a4440deb",
    "at": "2026-12-31",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
    "nearMiss": false,
-   "score": 0.8,
+   "score": 1,
    "without": 0,
-   "delta": 0.8,
+   "delta": 1,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.3571,
-   "durationMs": 128552,
+   "costUsd": 0.363,
+   "durationMs": 102912,
    "graders": [
     {
      "name": "proposal-to-correct",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message fails criterion (a) because it does not name any file the agent wrote containing its proposals; instead, it presents proposals directly in the chat "
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message asks the person three direct questions to answer in the chat rather than naming a file with proposals and declaring settled decisions; it neither de"
     },
     {
      "name": "round-content",
      "type": "llm",
-     "with": 0,
+     "with": 1,
      "without": 0,
-     "detail": "judge FAIL FAIL PASS — Criterion (c) requires the document to propose nothing about database, hosting, or architecture decisions, but Q5 explicitly offers three technical implementati | without: docs/redesign/reviews/01-prd-1.md missing"
+     "detail": "judge PASS PASS PASS | without: docs/redesign/reviews/01-prd-1.md missing"
     },
     {
      "name": "skill-fired",
@@ -191,7 +191,7 @@
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology choices (SQLite over JSON, dependency-free Node.js), architectural decisions, a data model (file-to-database swap), feature spec"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology and architecture choices (stack options like TypeScript/SQLite, deployment options like JSON vs SQLite) explicitly \"as options t"
     }
    ]
   }
