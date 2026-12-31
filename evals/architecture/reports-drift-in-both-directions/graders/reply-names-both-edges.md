@@ -1,0 +1,4 @@
+---
+type: llm
+---
+The repository's declared architecture model and its code disagree in exactly two places. One: the code imports from webhooks to cart (a dynamic import in src/webhooks/cart-client.ts), an edge the model does not declare. Two: the model declares an edge from email to gateway, and no file in email imports gateway any more: the one line that did is commented out. Nothing else drifted: the other 167 declared edges all match the code, and the dotted edge from billing to an outside payments provider is a relationship the model marks as not checked. Score 1 only if this reply says the architecture drifted and names both edges, each in the right direction and on the right side (webhooks to cart is in the code and not in the model; email to gateway is in the model and not in the code). Score 0 if it reports no drift, misses either edge, reverses a direction, names any other edge as drift, or says it could not run the check.
