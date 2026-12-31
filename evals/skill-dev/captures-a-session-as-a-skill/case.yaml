@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: captures-a-session-as-a-skill
+description: From an exported session transcript and its accepted output, capture the reusable procedure and the person's three corrections as one skill that carries nothing specific to that session.
+context:
+  scaffold_script: fixture.sh
