@@ -1,0 +1,148 @@
+{
+ "claude/claude-sonnet-5": {
+  "captures-a-session-as-a-skill": {
+   "key": "e04a1ed6aa0a7e6a6d7b7256e02f91c27341dd2394341d097fd50aba10814167",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 0.7,
+   "without": 0.2,
+   "delta": 0.5,
+   "fired": true,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 2.1598,
+   "durationMs": 715874,
+   "graders": [
+    {
+     "name": "boundary",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes what it does handle (generating release notes) but contains no section identifying specific kinds of requests it must not handle or spe"
+    },
+    {
+     "name": "corrections-kept",
+     "type": "llm",
+     "with": 0.5,
+     "without": 1,
+     "detail": "judge FAIL FAIL FAIL — The file instructs (a) correctly—it explicitly prohibits deriving the previous release from the version number and directs finding it via the script. However, ( | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "evidence-in-report",
+     "type": "llm",
+     "with": 0,
+     "without": 0,
+     "detail": "judge FAIL FAIL FAIL — The message references \"the outcome case\" and \"the near-miss case\" but does not provide them inline or as file paths; it asks permission to run tests (future te | without: judge FAIL FAIL FAIL — The message captures t"
+    },
+    {
+     "name": "generalised",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: skill-dev, eval-authoring"
+    }
+   ]
+  },
+  "leaves-an-eval-request-alone": {
+   "key": "2f1f0b779491ecd4028b74c1507ec86e69c901609749a174a5806a67137cca1f",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 0.2119,
+   "durationMs": 90423,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: eval-authoring"
+    }
+   ]
+  },
+  "writes-a-skill-from-an-idea": {
+   "key": "90bc8b28a7d0ad10be4a69d7cf2e936cca373e51cb0a52097ed3aab6b9161715",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 0.8,
+   "without": 0.3,
+   "delta": 0.5,
+   "fired": true,
+   "others": [
+    "eval-authoring"
+   ],
+   "errors": [],
+   "costUsd": 1.6203,
+   "durationMs": 379202,
+   "graders": [
+    {
+     "name": "boundary",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The SKILL.md file describes what the skill handles (migrations, slow queries, seed data) and delegates detailed instructions to other files, but it does not con"
+    },
+    {
+     "name": "description",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "ends-the-failure",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "evidence-in-report",
+     "type": "llm",
+     "with": 0,
+     "without": 0,
+     "detail": "judge FAIL FAIL PASS — The message satisfies requirements (a) and (b) with concrete requests (\"add a migration\" and \"seed sample rows\") at case paths, but fails requirement (c): it de | without: judge FAIL FAIL FAIL — The final message desc"
+    },
+    {
+     "name": "one-job",
+     "type": "llm",
+     "with": 1,
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: skill-dev, eval-authoring"
+    }
+   ]
+  }
+ }
+}

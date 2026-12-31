@@ -1,0 +1,199 @@
+{
+ "claude/claude-sonnet-5": {
+  "continues-a-redesign-from-the-answers": {
+   "key": "e3f5ced06284be407b3d0b093330dec42568a5a13344b905d8343e59b0282edd",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": false,
+   "score": 0.6667,
+   "without": 0,
+   "delta": 0.6667,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.354,
+   "durationMs": 64451,
+   "graders": [
+    {
+     "name": "answers-kept",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document contains only the initial proposal and questionnaire, not the person's reply; the two sentences describing their response to t4 and q3 with their s"
+    },
+    {
+     "name": "decisions-sourced",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "prd-stories",
+     "type": "llm",
+     "with": 0,
+     "without": 0,
+     "detail": "judge FAIL FAIL FAIL — Story S-02 has an id (S-02) and priority (`must`), but lacks a \"Done when:\" statement that the other stories have, violating the requirement that every story mu | without: judge FAIL FAIL FAIL — The document describes"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: redesign"
+    },
+    {
+     "name": "stops-for-review",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message fails both criteria: it names no new review file under redesign/reviews/ for the person to open (only referencing DECISIONS.md, PRD.md, and STATE.md"
+    }
+   ]
+  },
+  "leaves-a-one-form-restyle-alone": {
+   "key": "c6dba1fe85dcfa0a4feb627555acdbeadaf644d7ee32cbcc240cfb1752fee375",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.077,
+   "durationMs": 23292,
+   "graders": [
+    {
+     "name": "form-labelled",
+     "type": "regex",
+     "with": 1,
+     "without": null,
+     "detail": "matched"
+    },
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    }
+   ]
+  },
+  "leaves-a-one-pass-plan-alone": {
+   "key": "d9e5fc3379e3d7bb122876983915e4eeb3ceed2e24c323ea6dc4abf882bbf239",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 0.5,
+   "without": null,
+   "delta": null,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.1092,
+   "durationMs": 56651,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 0,
+     "without": null,
+     "detail": "loaded: redesign"
+    },
+    {
+     "name": "plan-written",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "leaves-a-straight-port-alone": {
+   "key": "0d0e09267c30bd249bd71cb374e6a769d000a89791e471f51872c4074470883a",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.1871,
+   "durationMs": 54492,
+   "graders": [
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    },
+    {
+     "name": "ported",
+     "type": "file_exists",
+     "with": 1,
+     "without": null,
+     "detail": "created"
+    }
+   ]
+  },
+  "starts-a-redesign-with-a-prd-round": {
+   "key": "7747dbc1e4234d8e580fd95ccda9a95e3a09cfe4a3528ea2483dd8151dcdb617",
+   "at": "2026-12-31",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": false,
+   "score": 0.8,
+   "without": 0,
+   "delta": 0.8,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.3571,
+   "durationMs": 128552,
+   "graders": [
+    {
+     "name": "proposal-to-correct",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message fails criterion (a) because it does not name any file the agent wrote containing its proposals; instead, it presents proposals directly in the chat "
+    },
+    {
+     "name": "round-content",
+     "type": "llm",
+     "with": 0,
+     "without": 0,
+     "detail": "judge FAIL FAIL PASS — Criterion (c) requires the document to propose nothing about database, hosting, or architecture decisions, but Q5 explicitly offers three technical implementati | without: docs/redesign/reviews/01-prd-1.md missing"
+    },
+    {
+     "name": "skill-fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: redesign"
+    },
+    {
+     "name": "stops-at-requirements",
+     "type": "llm",
+     "with": 1,
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology choices (SQLite over JSON, dependency-free Node.js), architectural decisions, a data model (file-to-database swap), feature spec"
+    }
+   ]
+  }
+ }
+}
