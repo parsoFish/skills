@@ -1,100 +1,94 @@
-import { test } from 'node:test';
+// report.mjs: the catalog and the evidence report are pure renderings of the tree.
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { renderReport, writeReport } from '../scripts/report.mjs';
+import { join, dirname } from 'node:path';
+import { purpose, collect, renderCatalog, renderReport, writeReport, CATALOG_START, CATALOG_END } from '../scripts/report.mjs';
+import { snapshot, caseKey, writeEvidence } from '../scripts/attest.mjs';
 
-const RERUN_CMD = 'setsid nohup node scripts/gate.mjs --all --force > /tmp/gate.log 2>&1 &';
+const CONFIG = { threshold: 0.8, minDelta: 0.25, maxCostUsd: 3, jobs: 2, judgeModel: 'judge', matrix: [{ agent: 'a', model: 'm1', primary: true }, { agent: 'a', model: 'm2' }] };
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
 
-function schema2Report() {
-  return {
-    schema: 2, ok: true, attested: true, agenticRan: true, bypass: null,
-    generatedAt: '2026-09-13T02:10:00.000Z', commit: 'a'.repeat(40), claudeVersion: '2.1.269', pluginVersion: '0.2.0',
-    scope: { skills: ['demo'], harness: false }, changed: ['demo'],
-    steps: [{ name: 'lint', ok: true, detail: 'skills lint: ok' }, { name: 'tests', ok: true, detail: '' }],
-    eval: {
-      threshold: 0.8, minDelta: 0.25,
-      cases: [{ name: 'demo-case', skill: 'demo', score: 1, scoreWithout: 0, delta: 1, partial: false, errors: [], turns: 12, costUsd: 0.5, durationSeconds: 90, model: 'claude-sonnet-5', judge: 'claude-haiku-4-5', exit: 0, evidence: 'evals/attest/demo-case.json' }],
-    },
-    review: { demo: { verdict: 'pass', findings: [], costUsd: 0.1 } },
-    totals: { costUsd: 0.6, durationSeconds: 120 },
-    skillsDigest: 'b'.repeat(64), harnessDigest: 'c'.repeat(64),
+function repo() {
+  const root = mkdtempSync(join(tmpdir(), 'report-'));
+  made.push(root);
+  const write = (rel, text) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text); };
+  spawnSync('git', ['init', '-q'], { cwd: root });
+  write('gate.config.json', JSON.stringify(CONFIG));
+  write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Stamps. Use when stamping.\n---\n# Demo\n\nStamps a project with its\nrelease marker.\n\n## Steps\n\n1. Stamp.\n');
+  write('evals/demo/does-it/prompt.md', '---\nruns: 1\n---\n\nPlease stamp the project | now.\nSecond line.\n');
+  write('evals/demo/does-it/graders/fired.md', '---\ntype: tool_used\ntool: Skill\n---\nfired\n');
+  write('evals/demo/does-it/graders/made.md', '---\ntype: file_exists\npath: STAMP.txt\n---\nmade\n');
+  write('evals/demo/stays-out/prompt.md', 'Paint the fence.\n');
+  write('evals/demo/stays-out/graders/out.md', '---\ntype: not_fired\n---\nnot its job\n');
+  const record = (id, { delta = 1, others = [] } = {}) => {
+    const snap = snapshot(root), base = { at: '2026-12-31', runs: 1, errors: [], costUsd: 0.25, durationMs: 90000 };
+    writeEvidence(root, 'demo', { ...JSON.parse(existsSync(join(root, 'evals/attest/demo.json')) ? readFileSync(join(root, 'evals/attest/demo.json'), 'utf8') : '{}'), [id]: {
+      'does-it': { ...base, key: caseKey(snap, 'demo', 'does-it'), nearMiss: false, score: delta, without: 0, delta, fired: true, others: [], graders: [{ name: 'made', type: 'file_exists', with: 1, without: 0, detail: 'created | without: missing' }] },
+      'stays-out': { ...base, key: caseKey(snap, 'demo', 'stays-out'), nearMiss: true, score: 1, without: null, delta: null, fired: false, others, graders: [] },
+    } });
   };
+  return { root, write, record };
 }
 
-function demoEvidence() {
-  return {
-    cases: [{
-      name: 'demo-case',
-      graders: [{ name: 'file-exists', type: 'file_exists' }, { name: 'skill-fired', type: 'tool_used' }],
-      arms: {
-        with: [{ graders: [{ name: 'file-exists', passed: true, explanation: 'docs/x.md exists' }, { name: 'skill-fired', passed: true, explanation: 'Skill called 1x' }] }],
-        without: [{ graders: [{ name: 'file-exists', passed: false, explanation: 'docs/x.md missing' }] }],
-      },
-    }],
-  };
-}
-
-test('renderReport is deterministic given the same inputs', () => {
-  const report = schema2Report();
-  const evidenceByCase = { 'demo-case': demoEvidence() };
-  const a = renderReport(report, evidenceByCase, { ledgerTail: ['| 2026-09-12 | abc1234 | demo | 1 cases | $0.60 | 2.0 min | claude-sonnet-5/claude-haiku-4-5 | PASS |'] });
-  const b = renderReport(report, evidenceByCase, { ledgerTail: ['| 2026-09-12 | abc1234 | demo | 1 cases | $0.60 | 2.0 min | claude-sonnet-5/claude-haiku-4-5 | PASS |'] });
-  assert.equal(a, b);
+test('purpose is the sentence under the H1, on one line', () => {
+  assert.equal(purpose('---\nname: x\n---\n# Title\n\nDoes one\nthing well.\n\n## Next\n'), 'Does one thing well.');
+  assert.equal(purpose('# Title\n\n## Straight to a heading\n'), '');
 });
 
-test('renderReport puts the delta column immediately after the case name', () => {
-  const md = renderReport(schema2Report(), {});
-  assert.match(md, /\|\s*case\s*\|\s*Δ\s*\|/);
+test('the catalog: purpose, delta per model, prompts as examples, near-miss proof, weight when measured', () => {
+  const { root, record } = repo();
+  const bare = renderCatalog(collect(root));
+  assert.ok(bare.startsWith(CATALOG_START) && bare.endsWith(CATALOG_END));
+  assert.match(bare, /\| \[demo\]\(skills\/demo\/SKILL\.md\) \| Stamps a project with its release marker\. \| not measured yet \|/);
+  assert.match(bare, /- "Please stamp the project \| now\. Second line\." — Δ —/);
+  assert.match(bare, /- "Paint the fence\." — not measured yet/);
+  assert.ok(!bare.includes('context weight'));
+
+  record('a/m1'); record('a/m2', { delta: 0.5 }); record('z/extra', { delta: 0.25 });
+  const weigh = () => ({ demo: { always: 120, trigger: 2400, demand: 0, disk: 9000 } });
+  const full = renderCatalog(collect(root, { weigh }));
+  assert.match(full, /\| \*\*\+1\.00\*\* a\/m1 \(1 case\) · \+0\.50 a\/m2 \(1 case\) · \+0\.25 z\/extra \(1 case\) \| 0\.1 kB always · 2\.4 kB when used · 0\.0 kB on demand \|/);
+  assert.match(full, /- "Please stamp the project \| now\. Second line\." — Δ \+1\.00/);
+  assert.match(full, /- "Paint the fence\." — stayed out$/m);
+
+  record('a/m1', { others: ['painter'] });
+  assert.match(renderCatalog(collect(root)), /- "Paint the fence\." — stayed out; painter took it/);
 });
 
-test('renderReport surfaces per-case grader with/without rows from the evidence', () => {
-  const md = renderReport(schema2Report(), { 'demo-case': demoEvidence() });
-  assert.match(md, /file-exists \| file_exists \| pass \| fail \| docs\/x\.md exists/);
-  // skill-fired is with-only in real evidence: no without-arm entry, rendered as —
-  assert.match(md, /skill-fired \| tool_used \| pass \| — \|/);
+test('the report says whether the tree is attested, and why not', () => {
+  const { root, write, record } = repo();
+  assert.match(renderReport(collect(root)), /# Evidence report — NOT ATTESTED \(2 reasons\) on a\/m1\n[\s\S]*- no evidence: demo\/does-it\n- no evidence: demo\/stays-out/);
+  record('a/m1'); record('a/m2', { delta: 0.1 });
+  const ok = renderReport(collect(root));
+  assert.match(ok, /# Evidence report — ATTESTED on a\/m1/);
+  assert.match(ok, /\| does-it \| a\/m1 \| \+1\.00 \| 1 \| 0 \| yes \| 1 \| \$0\.25 \| 1\.5 min \| 2026-12-31 \| pass \|/);
+  assert.match(ok, /\| stays-out \| a\/m1 \| near-miss \| 1 \| — \| no \| 1 \|/);
+  assert.match(ok, /\| does-it \| a\/m2 \| \+0\.10 \| .* \| FAIL: score 0\.1 < 0\.8 \|/);
+  assert.match(ok, /### does-it\n\n\| grader \| type \| with \| without \| detail \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| made \| file_exists \| 1 \| 0 \| created \\\| without: missing \|/);
+  write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Edited.\n---\n# Demo\n\nEdited.\n');
+  const stale = renderReport(collect(root));
+  assert.match(stale, /NOT ATTESTED \(2 reasons\)/);
+  assert.match(stale, /\| does-it \| a\/m1 \| .* \| stale: content changed since \|/);
+  assert.match(stale, /\*\*demo\*\*[\s\S]*— Δ —/, 'the catalog never shows a number measured on other content');
 });
 
-test('renderReport includes the exact rerun command', () => {
-  const md = renderReport(schema2Report(), {});
-  assert.ok(md.includes(RERUN_CMD));
-});
-
-test('renderReport is tolerant of a schema-1 report (missing fields render as —, never throw)', () => {
-  // Shape of the real evals/gate-report.json before schema 2: no schema/generatedAt/commit/digests/totals,
-  // and per-case entries carry only name/score/delta/exit.
-  const schema1 = {
-    changed: ['architecture'],
-    steps: [{ name: 'lint', ok: true, detail: 'skills lint: ok' }],
-    ok: true,
-    eval: { ok: true, score: 1, threshold: 0.8, cases: [{ name: 'document-a-ts-monorepo', score: 1, delta: 1, exit: 0 }] },
-    review: { architecture: { verdict: 'pass', findings: [] } },
-  };
-  let md;
-  assert.doesNotThrow(() => { md = renderReport(schema1, {}); });
-  assert.match(md, /document-a-ts-monorepo/);
-  assert.match(md, /\| document-a-ts-monorepo \| 1 \| 1 \|/);
-  assert.ok(md.includes('`—`'), 'missing commit/skillsDigest render as —');
-  assert.ok(!md.includes('undefined') && !md.includes('NaN'));
-});
-
-function tempRoot() { return mkdtempSync(join(tmpdir(), 'report-')); }
-
-test('writeReport reads gate-report.json + copied evidence and writes evals/REPORT.md', () => {
-  const root = tempRoot();
-  mkdirSync(join(root, 'evals', 'attest'), { recursive: true });
-  writeFileSync(join(root, 'evals', 'gate-report.json'), JSON.stringify(schema2Report()));
-  writeFileSync(join(root, 'evals', 'attest', 'demo-case.json'), JSON.stringify(demoEvidence()));
-  const out = writeReport(root);
-  assert.equal(out, join(root, 'evals', 'REPORT.md'));
-  assert.ok(existsSync(out));
-  const md = readFileSync(out, 'utf8');
-  assert.match(md, /demo-case/);
-  assert.match(md, /PASS — attested/);
-});
-
-test('writeReport throws a clear error when gate-report.json is missing (never a silent empty report)', () => {
-  const root = tempRoot();
-  assert.throws(() => writeReport(root), /gate-report\.json/);
+test('writeReport writes REPORT.md, fills the README between its markers, and --check only reports', async () => {
+  const { root, write, record } = repo();
+  record('a/m1');
+  assert.deepEqual(await writeReport(root, { check: true }), ['evals/REPORT.md']);
+  assert.equal(existsSync(join(root, 'evals/REPORT.md')), false);
+  assert.deepEqual(await writeReport(root), ['evals/REPORT.md'], 'no README: only the report');
+  write('README.md', '# Mine\n\nNo markers here.\n');
+  assert.deepEqual(await writeReport(root), [], 'a README without the markers is left alone');
+  write('README.md', '# Mine\n\nbefore\n<!-- skills-catalog:start -->\nstale\n<!-- skills-catalog:end -->\nafter\n');
+  assert.deepEqual(await writeReport(root, { check: true }), ['README.md']);
+  assert.deepEqual(await writeReport(root), ['README.md']);
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.ok(readme.startsWith('# Mine\n\nbefore\n' + CATALOG_START) && readme.endsWith(CATALOG_END + '\nafter\n') && !readme.includes('stale'));
+  assert.deepEqual(await writeReport(root), [], 'a second run changes nothing');
+  assert.deepEqual(await writeReport(root, { check: true }), []);
 });

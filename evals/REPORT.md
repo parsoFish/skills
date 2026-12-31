@@ -1,133 +1,93 @@
 <!-- gate-report -->
-# Gate report — PASS — attested
+# Evidence report — NOT ATTESTED (7 reasons) on claude/claude-sonnet-5
 
-| field | value |
-| --- | --- |
-| skillsDigest | `031a58662515` |
-| commit | `14381dc836c5b2b8bedf00b78a54dd6752c177c7` |
-| generatedAt | 2026-11-14T14:22:52.529Z |
-| claudeVersion | 2.1.269 |
-| pluginVersion | 0.2.4 |
-| total cost | $10.09 |
-| total duration | 52.2 min |
+A case passes when score ≥ 0.8, Δ ≥ 0.25, the skill loaded and no run errored; a near-miss case passes when the skill stayed out.
 
-## Deterministic steps
+- no evidence: architecture/document-a-terraform-repo
+- no evidence: architecture/document-a-ts-monorepo
+- no evidence: architecture/drift-catches-a-new-edge
+- no evidence: redesign/starts-a-redesign-with-a-prd-round
+- no evidence: skill-dev/captures-a-session-as-a-skill
+- no evidence: skill-dev/leaves-using-a-skill-alone
+- no evidence: skill-dev/writes-a-skill-from-an-idea
 
-| step | verdict | detail |
-| --- | --- | --- |
-| lint | ok | skills lint: ok |
-| tests | ok | — |
-| plugin validate --strict | ok | ✔ Validation passed |
-| skill-creator quick_validate architecture | ok | Skill is valid! |
-| eval case with Skill grader architecture | ok | — |
-| skill-creator quick_validate eval-authoring | ok | Skill is valid! |
-| eval case with Skill grader eval-authoring | ok | — |
-| skill-creator quick_validate redesign | ok | Skill is valid! |
-| eval case with Skill grader redesign | ok | — |
-| skill-creator quick_validate skill-dev | ok | Skill is valid! |
-| eval case with Skill grader skill-dev | ok | — |
-
-## Eval cases (threshold 0.8, minDelta 0.25)
-
-| case | Δ | score | without | turns | cost | duration | verdict |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| document-a-terraform-repo | 1 | 1 | 0 | 79 | $1.88 | 10.4 min | PASS |
-| document-a-ts-monorepo | 1 | 1 | 0 | 95 | $2.50 | 13.4 min | PASS |
-| drift-catches-a-new-edge | 1 | 1 | 0 | 14 | $0.40 | 2.1 min | PASS |
-| writes-a-case-for-changelog-line | 1 | 1 | 0 | 24 | $1.19 | 7.7 min | PASS |
-| starts-a-redesign-with-a-prd-round | 0.8571428571428572 | 0.8571428571428572 | 0 | 37 | $1.49 | 7.8 min | PASS |
-| adds-a-csv-to-table-skill | 0.6 | 1 | 0.4 | 29 | $1.92 | 10.8 min | PASS |
-
-## Graders
-
-### document-a-terraform-repo
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| infra-generated | file_exists | pass | fail | docs/reference/infra.md exists as expected |
-| module-names-recorded | regex | pass | fail | matched (^\\|\s*app\s*\\|[\s\S]*^\\|\s*network\s*\\|)\|(^\\|\s*network\s*\\|[\s\S]*^\\|\s*app\s*\\|) |
-| overview-not-invented | llm | pass | fail | judge votes: PASS PASS PASS |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-
-### document-a-ts-monorepo
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| components-generated | file_exists | pass | fail | docs/reference/components.md exists as expected |
-| cycle-detected | regex | pass | fail | matched core.*web\|web.*core |
-| deps-ledger-truth | llm | pass | fail | judge votes: PASS PASS PASS |
-| overview-not-invented | llm | pass | fail | judge votes: PASS PASS PASS |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-
-### drift-catches-a-new-edge
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| drift-edge-recorded | regex | pass | fail | matched util |
-| drift-file-exists | file_exists | pass | fail | docs/reference/drift.md exists as expected |
-| drift-mentioned | llm | pass | fail | judge votes: PASS PASS PASS |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-
-### writes-a-case-for-changelog-line
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| case-yaml-shape | llm | pass | fail | judge votes: PASS PASS PASS |
-| fixture-shape | llm | pass | fail | judge votes: PASS PASS PASS |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-
-### starts-a-redesign-with-a-prd-round
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| decisions-file | file_exists | pass | fail | redesign/DECISIONS.md exists as expected |
-| final-message | llm | fail | fail | judge votes: FAIL FAIL PASS |
-| first-round-built | file_exists | pass | fail | redesign/reviews/01-prd-1/index.html exists as expected |
-| prd-content | llm | pass | fail | judge votes: PASS PASS PASS — note: long file (8278 chars); llm judges are noisy on long inputs, prefer a regex grader for large artifacts |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-| state-file | file_exists | pass | fail | redesign/STATE.md exists as expected |
-
-### adds-a-csv-to-table-skill
-
-| grader | type | with | without | explanation |
-| --- | --- | --- | --- | --- |
-| description-names-trigger | regex | pass | pass | matched ^description:.*\bU[s]e w[h]en\b |
-| eval-case-fixture-exists | file_exists | pass | fail | evals/csv-to-table/converts-a-simple-csv/fixture.sh exists as expected |
-| eval-case-yaml-exists | file_exists | pass | fail | evals/csv-to-table/converts-a-simple-csv/case.yaml exists as expected |
-| script-test-quality | llm | pass | pass | judge votes: PASS PASS PASS |
-| skill-fired | tool_used | pass | — | Skill called 1x (expected 1..∞) |
-| when-not-to-use-section | regex | pass | fail | matched ^## W[h]en n[o]t t[o] u[s]e\s*$ |
-
-## Structural review
-
-| skill | verdict | findings | cost |
+<!-- skills-catalog:start (generated by `node scripts/report.mjs` from the recorded evidence; do not edit) -->
+| skill | what it is for | measured Δ: score with the skill minus without | context weight |
 | --- | --- | --- | --- |
-| architecture | pass | none | $0.35 |
-| eval-authoring | pass | none | $0.12 |
-| redesign | pass | none | $0.14 |
-| skill-dev | pass | [minor] skills/skill-dev has no scripts/ or assets/ dirs — expected, since this is a meta-skill about editing other skills' SKILL.md/body, not a tool-driven skill; not a defect.; [minor] Step 5 and the 'When not to use' section depend on a sibling skill (eval-authoring) and on the host repo having a lint/eval/gate; this is explicitly guarded by a 'When not to use' clause, so it degrades gracefully rather than breaking, but it does mean this skill is most useful inside a repo shaped like this one. | $0.11 |
+| [architecture](skills/architecture/SKILL.md) | The kit ships inside this skill: every `arch` command below means `node <skill base directory>/scripts/arch/arch.mjs …`, where the base directory is the path shown when this skill loaded (never a path relative to the project). Produce `docs/architecture/` (written) and `docs/reference/` (generated) for the project in the working directory, following the house style in [references/house-style.md](… | not measured yet | 0.7 kB always · 10.4 kB when used · 20.5 kB on demand |
+| [eval-authoring](skills/eval-authoring/SKILL.md) | Measures what a skill changes by running one task with the skill installed and again without it. | **+0.50** claude/claude-sonnet-5 (1 case) · +1.00 claude/claude-haiku-4-5 (1 case) | 0.2 kB always · 3.2 kB when used · 4.7 kB on demand |
+| [redesign](skills/redesign/SKILL.md) | Take an application that already exists as evidence of what is wanted, not as the template, and design its replacement from the smallest seed upward. The person decides. You find the evidence, propose, draw, and write down what was decided. | not measured yet | 0.4 kB always · 7.3 kB when used · 29.0 kB on demand |
+| [skill-dev](skills/skill-dev/SKILL.md) | Turn an idea or a session into one skill that passes a written standard, with the cases that prove it. | not measured yet | 0.2 kB always · 4.3 kB when used · 10.5 kB on demand |
 
-## Re-run
+**architecture** — ask for it like this (each prompt is a measured eval case):
+- "Document the architecture of this repository: I want a current-state picture of the Terraform modules and how they call each other, the providers in use, the resource inventory, and a list of anythin…" — Δ —
+- "Document the architecture of this repository: I want a current-state picture of the components and how they depend on each other, the dependencies and why they exist, the delivery pipeline, the risks…" — Δ —
+- "Re-run the architecture check and tell me if the architecture drifted." — Δ —
+It must stay out of (near-miss cases):
+- no near-miss case yet
 
-```
-setsid nohup node scripts/gate.mjs --all --force > /tmp/gate.log 2>&1 &
-```
+**eval-authoring** — ask for it like this (each prompt is a measured eval case):
+- "The changelog-line skill under skills/ has never been tested, and I want to measure whether it actually helps before I keep it. Write an eval case for it at evals/changelog-line/adds-one-line/, and a…" — Δ +0.50
+It must stay out of (near-miss cases):
+- "skills/csv-to-table/scripts/convert.mjs has no tests. Add a unit test file beside it that checks the header row and the separator row, and make sure it passes with node --test." — stayed out
 
-## Per-case reports
+**redesign** — ask for it like this (each prompt is a measured eval case):
+- "This reading list app has served us well as a proof of concept, but I want to rebuild it properly from the ground up. Start from what it needs to do for the people who use it, not from the code that'…" — Δ —
+It must stay out of (near-miss cases):
+- no near-miss case yet
 
-- `evals/results/document-a-terraform-repo.html` (not tracked; produced by the same run)
-- `evals/results/document-a-ts-monorepo.html` (not tracked; produced by the same run)
-- `evals/results/drift-catches-a-new-edge.html` (not tracked; produced by the same run)
-- `evals/results/writes-a-case-for-changelog-line.html` (not tracked; produced by the same run)
-- `evals/results/starts-a-redesign-with-a-prd-round.html` (not tracked; produced by the same run)
-- `evals/results/adds-a-csv-to-table-skill.html` (not tracked; produced by the same run)
+**skill-dev** — ask for it like this (each prompt is a measured eval case):
+- "Yesterday's session got our release notes right, but only after I corrected it three times. The transcript is exports/release-notes-session.jsonl and what it produced is in docs/releases/. Capture wh…" — Δ —
+- "Agents keep botching our database migrations in this repo: last week one forgot the down file and another reused a number that was already taken. Write me a skill that stops that and put it at skills…" — Δ —
+It must stay out of (near-miss cases):
+- "There's a csv-to-table skill in this repo under skills/. Use that skill to turn data/sales.csv into a table and write it to docs/sales.md." — not measured yet
+<!-- skills-catalog:end -->
 
-## Recent ledger
+## architecture
 
-```
-| 2026-09-17 | 0997a56 | architecture+eval-authoring+skill-dev | 5 cases | $7.00 | 38.9 min | sonnet-5/haiku-4-5 | PASS (reused 5 eval results) |
-| 2026-09-17 | 5bedb98 | architecture+eval-authoring+skill-dev | 5 cases | $7.58 | 40.6 min | sonnet-5/haiku-4-5 | PASS (reused 1 eval result) |
-| 2026-09-18 | ed79f99 | architecture+eval-authoring+skill-dev | 5 cases | $7.61 | 40.6 min | sonnet-5/haiku-4-5 | PASS (reused 5 eval results) |
-| 2026-09-18 | 941d5fa | architecture+eval-authoring+skill-dev | 5 cases | $8.74 | 44.9 min | sonnet-5/haiku-4-5 | PASS (reused 1 eval result) |
-| 2026-11-14 | 14381dc | architecture+eval-authoring+redesign+skill-dev | 6 cases | $10.09 | 52.2 min | sonnet-5/haiku-4-5 | PASS (reused 5 eval results) |
-```
+| case | agent/model | Δ | score | without | loaded | runs | cost | duration | measured | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| document-a-terraform-repo | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+| document-a-ts-monorepo | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+| drift-catches-a-new-edge | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+
+## eval-authoring
+
+| case | agent/model | Δ | score | without | loaded | runs | cost | duration | measured | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| leaves-unit-tests-alone | claude/claude-sonnet-5 | near-miss | 1 | — | no | 1 | $0.04 | 0.2 min | 2026-12-31 | pass |
+| writes-cases-for-an-untested-skill | claude/claude-sonnet-5 | +0.50 | 1 | 0.5 | yes | 1 | $0.45 | 1.9 min | 2026-12-31 | pass |
+| leaves-unit-tests-alone | claude/claude-haiku-4-5 | near-miss | 1 | — | no | 1 | $0.02 | 0.2 min | 2026-12-31 | pass |
+| writes-cases-for-an-untested-skill | claude/claude-haiku-4-5 | +1.00 | 1 | 0 | no | 1 | $0.17 | 0.8 min | 2026-12-31 | FAIL: the skill did not load, so the delta is not its doing |
+
+### leaves-unit-tests-alone
+
+| grader | type | with | without | detail |
+| --- | --- | --- | --- | --- |
+| not-fired | not_fired | 1 | — | loaded: no skill |
+| test-written | file_exists | 1 | — | created |
+
+### writes-cases-for-an-untested-skill
+
+| grader | type | with | without | detail |
+| --- | --- | --- | --- | --- |
+| fire-indicator-written | regex | 1 | 1 | matched \| without: matched |
+| fired | fired | 1 | — | loaded: eval-authoring |
+| fixture-is-hermetic | llm | 1 | 0 | judge PASS PASS PASS \| without: evals/changelog-line/adds-one-line/fixture.sh missing |
+| near-miss-written | regex | 1 | 0 | matched \| without: evals/changelog-line/drafts-release-notes/graders/not-fired.md missing |
+| prompt-is-a-request | llm | 1 | 1 | judge PASS PASS PASS \| without: judge PASS PASS PASS |
+
+## redesign
+
+| case | agent/model | Δ | score | without | loaded | runs | cost | duration | measured | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| starts-a-redesign-with-a-prd-round | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+
+## skill-dev
+
+| case | agent/model | Δ | score | without | loaded | runs | cost | duration | measured | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| captures-a-session-as-a-skill | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+| leaves-using-a-skill-alone | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+| writes-a-skill-from-an-idea | claude/claude-sonnet-5 | — | — | — | — | — | — | — | — | not measured |
+
