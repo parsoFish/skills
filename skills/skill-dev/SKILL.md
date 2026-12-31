@@ -10,7 +10,7 @@ Turn an idea, a session or a skill that fails into one skill that passes a writt
 
 ## 1. Settle the job
 
-Read [references/standard.md](references/standard.md) in full first: the steps cite its rules.
+Read [references/standard.md](references/standard.md) in full first.
 For a session (this conversation, or an exported transcript and what it produced), read
 [references/session.md](references/session.md) next.
 
@@ -64,7 +64,7 @@ until none fails.
 
 Load the `eval-authoring` skill by name. If it does not load it is not installed: do not look
 for it, and write no case. Else use it to write two cases under `evals/` in the working
-directory, and run them once the user agrees to what the runs cost:
+directory, and leave them unrun:
 
 - an outcome case: the task as a person would type it, with graders that score the Failure;
 - a near-miss case: the first near-miss, on which the new skill stays silent.
@@ -75,8 +75,9 @@ End with this as your reply, saved to no file:
 
 ```text
 Left out: jobs asked for but not written
-Outcome case: its path and delta, or its prompt and "unmeasured"
-Near-miss case: its path and result, or its prompt and "unmeasured"
+Outcome case: its prompt; its path if written
+Near-miss case: its prompt; its path if written
+Unmeasured: an offer to run the cases written
 ```
 
 ## When not to use

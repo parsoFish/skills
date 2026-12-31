@@ -1,6 +1,6 @@
 ---
 name: redesign
-description: Plans the replacement of an existing application as rounds of decisions the person reviews. Use when asked to redesign a whole existing application whose behaviour is open to change, or to continue a redesign in progress.
+description: Plans replacing an application in rounds of decisions the person reviews. Use when asked to redesign a whole application whose behaviour is open to change, or to continue a redesign. Not for plans made without the person.
 license: MIT
 ---
 
@@ -27,7 +27,7 @@ Plan the replacement of an existing application in five stages, each locked by t
 | 5 | Build plan | `PLAN.md`: the order of the build and how what is deployed moves over |
 
 - A stage is several rounds, then a lock round (section 3). It locks only when the person marks every row of its lock round `lock`. Every other answer, `as proposed` and "carry on" included, continues the same stage with its next round.
-- Open a stage only when the one before is locked. What belongs to a later stage goes into `PARKED.md` and waits there.
+- Open a stage only when the one before is locked. What belongs to a later stage goes into `PARKED.md`.
 - The redesign ends when stage 5 locks.
 
 ### Stage 1
@@ -38,13 +38,15 @@ Three rounds, then the lock round. Nothing in this stage, a recommended option i
 2. The stories: write them into `PRD.md` from the answers; the round links it and asks what the stories left open.
 3. The requirements, added to `PRD.md` the same way, at least one serving each `must` and `should` story.
 
-Write every story and requirement in this form, with the tier `must`, `should` or `later`:
+Every story and requirement takes this form, tiered `must`, `should` or `later`:
 
 ```markdown
-- **S-01** `must` As a dispatcher I want every open job on one screen.
-  Done when: a job shows there within a minute of being raised.
+| Id | Tier | Story | Done when |
+|---|---|---|---|
+| S-01 | must | As a dispatcher I want every open job on one screen. | A raised job is there within a minute. |
+
 - **R-01** Open jobs are listed newest first. *Serves S-01, S-03.*
-  - Given a job is raised, when the screen next refreshes, then the job is at the top.
+  - Given a job is raised, when the screen next refreshes, then it is at the top.
 ```
 
 ## 3. Run a round

@@ -1,4 +1,5 @@
 ---
+runs: 2
 max_turns: 30
 timeout_seconds: 600
 ---

@@ -10,7 +10,7 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 60262,
+    "repo/cases": 60214,
     "repo/harness": 321387,
     "repo/maxScript": 19380,
     "skill/architecture/always": 251,
@@ -27,12 +27,12 @@
     "skill/redesign/demand": 0,
     "skill/redesign/disk": 0,
     "skill/redesign/files": 1,
-    "skill/redesign/trigger": 5442,
+    "skill/redesign/trigger": 5441,
     "skill/skill-dev/always": 233,
     "skill/skill-dev/demand": 6192,
     "skill/skill-dev/disk": 0,
     "skill/skill-dev/files": 3,
-    "skill/skill-dev/trigger": 3138
+    "skill/skill-dev/trigger": 3084
   },
   "raises": [
     {
