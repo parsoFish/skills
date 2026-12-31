@@ -5,6 +5,8 @@
 //   node scripts/protect-main.mjs --dry-run   print what would be applied, change nothing
 //   node scripts/protect-main.mjs --check     compare GitHub with it, exit 1 on any difference
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 /** PUT repos/{repo}/branches/main/protection. `restrictions` is required by the API even when null. */
 export function protectionPayload({ contexts = ['deterministic', 'attested'] } = {}) {
@@ -74,6 +76,6 @@ function main([mode, ...rest]) {
   console.log(`protect-main: applied to ${repo}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   try { main(process.argv.slice(2)); } catch (err) { console.error(`protect-main: ${err.message}`); process.exitCode = 1; }
 }

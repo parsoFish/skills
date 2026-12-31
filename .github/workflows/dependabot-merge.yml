@@ -41,7 +41,7 @@ jobs:
             done
             if [ "$state" = clean ] && [ -z "$merged" ]; then # one merge a run: it leaves every other pull request behind
               # GitHub says mergeable, up to date and passing. Confirm it: Dependabot's own commits, each required check green.
-              authors=$(get "pulls/$pr/commits" | jq 'all(.[]; .author.login == "dependabot[bot]" and .committer.login == "web-flow" and .commit.verification.verified)')
+              authors=$(get "pulls/$pr/commits?per_page=100" | jq 'all(.[]; .author.login == "dependabot[bot]" and .committer.login == "web-flow" and .commit.verification.verified)')
               checks=$(get "commits/$sha/check-runs?per_page=100" | jq --argjson need "$need" '
                 [.check_runs[] | select(.app.slug == "github-actions")] | group_by(.name)
                 | map(select(all(.[]; .conclusion == "success")) | .[0].name) as $green | $need - $green == []')

@@ -7,5 +7,6 @@
   "matrix": [
     { "agent": "claude", "model": "claude-sonnet-5", "primary": true },
     { "agent": "claude", "model": "claude-haiku-4-5" }
-  ]
+  ],
+  "watch": ["haiku", "sonnet", "opus", "fable"]
 }

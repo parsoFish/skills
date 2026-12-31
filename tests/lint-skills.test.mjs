@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -10,20 +10,25 @@ import { lintAll, matchesExcludePath, parseFrontmatter, CHECKS } from '../script
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FM = 'name: demo\ndescription: Does a thing. Use when the user asks for the thing.';
 const BODY = '# Demo\n\nTurns one thing into another.\n\n## When not to use\n\nFor anything else.\n';
-const FIRED = '---\ntype: tool_used\ntool: Skill\n---\nfired\n';
+const FIRED = '---\ntype: fired\n---\nfired\n';
 const OUTCOME = '---\ntype: file_exists\npath: out.md\n---\nmade\n';
 const NOT_FIRED = '---\ntype: not_fired\n---\nout of scope\n';
 
 /** A temp repo holding one conformant skill `demo` with a positive and a near-miss case. `files`
  * (root-relative path -> content, or null to leave a default out) overrides or adds anything. */
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
+const scratch = () => made[made.push(mkdtempSync(join(tmpdir(), 'lint-'))) - 1];
+
 function repo(files = {}, config = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'lint-'));
+  const root = scratch();
   const all = {
     'lint.config.json': JSON.stringify(config),
     'skills/demo/SKILL.md': `---\n${FM}\n---\n${BODY}`,
     'evals/demo/does-it/prompt.md': 'p',
     'evals/demo/does-it/graders/fired.md': FIRED,
     'evals/demo/does-it/graders/outcome.md': OUTCOME,
+    'evals/demo/stays-out/prompt.md': 'q',
     'evals/demo/stays-out/graders/stays-out.md': NOT_FIRED,
     ...files,
   };
@@ -98,6 +103,7 @@ test('frontmatter-spec: name, description and the key set follow the Agent Skill
 
 test('description-trigger: the description says when to use the skill', () => {
   assert.ok(has(lintAll(repo(skillMd('name: demo\ndescription: Helps with things.'))), 'description-trigger', /when to use/));
+  for (const hollow of ['trigger', 'Does a thing. Use when.', 'Use this.']) assert.ok(has(lintAll(repo(skillMd(`name: demo\ndescription: ${hollow}`))), 'description-trigger', /when to use/), hollow);
 });
 
 test('scope-boundary: one-sentence purpose under the H1 and a non-empty "When not to use" section', () => {
@@ -112,6 +118,10 @@ test('scope-boundary: one-sentence purpose under the H1 and a non-empty "When no
     ['# Demo\n\nDoes one thing.\n\n```md\n## When not to use\n\nNever.\n```\n', /missing a "## When not to use" section/],
     ['# Demo\n\n```\nDoes one thing.\n```\n\n## When not to use\n\nNever.\n', /directly under the H1/],
     ['# Demo\n\nHandles CSV, TSV, etc. Also deletes files.\n\n## When not to use\n\nNever.\n', /exactly one sentence/],
+    ['# Demo\n\nDoes one thing.\n\n## When not to use\n\n<!-- todo -->\n', /"When not to use" section is empty/],
+    ['# Demo\n\nDoes one thing.\n\n## When not to use\n\n### Later\n', /"When not to use" section is empty/],
+    ['# Demo\n\nDoes one thing.\n\n<!--\n## When not to use\n\nNever.\n-->\n', /missing a "## When not to use" section/],
+    ['# Demo\n\nDoes one thing.\n\n## When not to use\n\nNever.\n\n## Steps\n\n1. x\n', /must be the last section/],
   ];
   for (const [body, re] of cases) assert.ok(has(lintAll(repo(skillMd(FM, body))), 'scope-boundary', re), `${JSON.stringify(body)} -> ${re}`);
   const wrapped = '# Demo\n\nTurns `a.b` files (v1.2, e.g. Excel exports) into tables,\nwrapped over two lines.\n\n### When NOT to use\n\n- other formats\n';
@@ -119,6 +129,15 @@ test('scope-boundary: one-sentence purpose under the H1 and a non-empty "When no
   assert.deepEqual(lintAll(repo(skillMd(FM, '# Demo\nDoes one thing.\n## When not to use\n- other things\n'))), [], 'blank lines between blocks are optional');
   assert.deepEqual(lintAll(repo(skillMd(FM, '# Demo\n\n**Makes a "plan."**\n\n## When not to use\n\n### Other formats\n\nUse something else.\n'))), [], 'closing emphasis or quotes, and a section that opens with a subheading');
   assert.match(lintAll(repo(skillMd(FM, '# Demo\n\nOne. Two.\n\n## When not to use\n\nNever.\n')))[0], /^skills\/demo\/SKILL\.md:7: /, 'line numbers count the frontmatter');
+});
+
+test('eval-coverage: only what the runner would run counts as a case', () => {
+  const positive = /no eval case with a fire grader \(type: fired\) and a scored outcome grader/;
+  const noPrompt = lintAll(repo({ 'evals/demo/does-it/prompt.md': null }));
+  assert.ok(has(noPrompt, 'eval-coverage', positive), 'graders without a prompt are never measured, so they prove nothing');
+  assert.ok(noPrompt.includes('evals/demo/does-it: [eval-coverage] graders but no prompt.md: nothing runs this folder'));
+  assert.ok(has(lintAll(repo({ 'evals/demo/does-it/graders/fired.md': '---\ntype: tool_used\ntool: Skill\n---\nfired\n' })), 'eval-coverage', positive), 'one client\'s tool name is not the fire indicator');
+  assert.ok(lintAll(repo({ 'evals/demo/does-it/case.yaml': 'runs: 3\n' })).includes('evals/demo/does-it/case.yaml: [eval-coverage] nothing reads case.yaml: runs, max_turns and timeout_seconds go in the frontmatter of prompt.md'));
 });
 
 test('eval-coverage: a fire grader plus a scored outcome grader in one case, and a near-miss case', () => {
@@ -131,9 +150,12 @@ test('eval-coverage: a fire grader plus a scored outcome grader in one case, and
   assert.ok(has(split, 'eval-coverage', positive), 'both graders must be in the same case');
   const noMiss = lintAll(repo({ 'evals/demo/stays-out/graders/stays-out.md': null }));
   assert.ok(has(noMiss, 'eval-coverage', nearMiss) && !has(noMiss, 'eval-coverage', positive));
+  const oneCase = lintAll(repo({ 'evals/demo/does-it/prompt.md': null, 'evals/demo/does-it/graders/fired.md': null, 'evals/demo/does-it/graders/outcome.md': null,
+    'evals/demo/stays-out/graders/fired.md': FIRED, 'evals/demo/stays-out/graders/outcome.md': OUTCOME }));
+  assert.ok(has(oneCase, 'eval-coverage', positive) && !has(oneCase, 'eval-coverage', nearMiss), 'a near-miss case has no without-skill run, so it cannot also be the measured delta');
 });
 
-const NEUTRAL = { neutral: { anyCase: ['claude', 'gpt'], exactCase: ['Skill tool', 'TodoWrite', '.cursor/'] } };
+const NEUTRAL = { neutral: { anyCase: ['claude', 'gpt'], exactCase: ['Skill tool', 'Read tool', 'TodoWrite', '.cursor/'] } };
 
 test('neutral-terms: provider names, tool names and config paths anywhere under skills/**, with file and line', () => {
   const errors = lintAll(repo({
@@ -156,13 +178,24 @@ test('neutral-terms: provider names, tool names and config paths anywhere under 
   assert.equal(errors.length, expected.length, errors.join('\n'));
 });
 
-test('neutral-terms: whole words only, exactCase is case-sensitive, binary files and evals/ are not scanned', () => {
-  const root = repo({
-    'skills/demo/references/notes.md': 'An unclaudelike egpt word; the skill tool; a todowrite; cursor: pointer.\n',
-    'skills/demo/assets/logo.bin': 'claude\0\0',
-    'evals/demo/does-it/prompt.md': 'Claude, use the Skill tool.',
-  }, NEUTRAL);
+test('neutral-terms: whole words only, and exactCase is case-sensitive', () => {
+  const root = repo({ 'skills/demo/references/notes.md': 'An unclaudelike egpt word; the skill tool; a todowrite; cursor: pointer.\n' }, NEUTRAL);
   assert.deepEqual(lintAll(root), []);
+});
+
+test('neutral-terms: markup, a NUL byte and the eval cases hide nothing; tool-written evidence is not scanned', () => {
+  const errors = lintAll(repo({
+    'skills/demo/references/notes.md': 'Use the `Read` tool and the **Skill** tool.\n',
+    'skills/demo/assets/logo.bin': 'claude\0\0',
+    'evals/demo/does-it/prompt.md': 'Ask Claude to do it.',
+    'evals/attest/demo.json': '{ "claude/claude-x": {} }',
+  }, { ...NEUTRAL, lintExcludePaths: ['evals/attest/**'] }));
+  assert.deepEqual(errors, [
+    'skills/demo/assets/logo.bin:1: [neutral-terms] provider-bound term "claude"',
+    'skills/demo/references/notes.md:1: [neutral-terms] provider-bound term "Read tool"',
+    'skills/demo/references/notes.md:1: [neutral-terms] provider-bound term "Skill tool"',
+    'evals/demo/does-it/prompt.md:1: [neutral-terms] provider-bound term "Claude"',
+  ], 'a prompt is printed in the catalog as a usage example');
 });
 
 test('neutral-terms: an allowance names one existing file and the exact terms; it is not a blanket hole', () => {
@@ -185,6 +218,8 @@ test('links: relative links in SKILL.md resolve inside the skill folder; code fe
   const body = `${BODY}\nSee [ref](references/missing.md), [titled](references/gone.md "T"), [out](../../lint.config.json),\n[ok](references/here.md#part), [web](https://example.com) and [mail](mailto:a@b.c).\n\n\`\`\`md\n[example](path/to/file.md)\n\`\`\`\n`;
   const errors = lintAll(repo({ ...skillMd(FM, body), 'skills/demo/references/here.md': 'x' }));
   assert.deepEqual(errors, ['references/missing.md', 'references/gone.md', '../../lint.config.json'].map(l => `skills/demo/SKILL.md:13: [links] broken link ${l}`));
+  const deep = lintAll(repo({ ...skillMd(FM, `${BODY}\nSee [ref](references/here.md).\n`), 'skills/demo/references/here.md': 'See [gone](gone.md), [up](../SKILL.md) and [out](../../other/SKILL.md).\n' }));
+  assert.deepEqual(deep, ['gone.md', '../../other/SKILL.md'].map(l => `skills/demo/references/here.md:1: [links] broken link ${l}`), 'a reference is held to the same rule');
 });
 
 test('flag-claims: docs may not claim a --flag no script accepts, unless allowedFlags names it', () => {
@@ -219,10 +254,16 @@ test('matchesExcludePath supports plain path prefixes and */** globs', () => {
 test('fixture-hermetic: a fixture.sh that reaches the network is reported; a comment is not', () => {
   const errors = lintAll(repo({ 'evals/demo/does-it/fixture.sh': 'set -e\n# see https://example.com\nnpm install left-pad\nnpx -y cowsay\ngit init -q\n' }));
   assert.deepEqual(errors.map(e => e.split(' [fixture-hermetic] ')[0]), ['evals/demo/does-it/fixture.sh:3:', 'evals/demo/does-it/fixture.sh:4:']);
+  const reach = ['yarn add left-pad', 'pnpm add left-pad', 'npm  install left-pad', 'npm add left-pad', 'bun add left-pad', 'apt-get install -y jq', 'pip download requests', 'go get example.com/x',
+    'cargo install ripgrep', 'git submodule update --init', 'git ls-remote origin', 'gh repo clone a/b', 'docker pull alpine', 'nc example.com 80', 'ssh host true', 'cu\\\nrl example.com'];
+  for (const line of reach) assert.equal(lintAll(repo({ 'evals/demo/does-it/fixture.sh': `set -e\n${line}\n` })).filter(e => e.includes('[fixture-hermetic]')).length, 1, line);
+  assert.equal(lintAll(repo({ 'evals/demo/does-it/setup/helper.sh': 'wget example.com/x\n' })).length, 1, 'a script the fixture calls is held to the same rule');
+  const offline = 'set -e\ngit init -q\ngit add -A && git commit -qm base\nnpm run check\nnode build.mjs\n';
+  assert.deepEqual(lintAll(repo({ 'evals/demo/does-it/fixture.sh': offline })), [], 'local git and a repository\'s own scripts are not the network');
 });
 
 test('the CLI fails where there is nothing to lint, and from a path that needs URL encoding', () => {
-  const dir = join(mkdtempSync(join(tmpdir(), 'lint-')), 'with space');
+  const dir = join(scratch(), 'with space');
   mkdirSync(dir);
   copyFileSync(join(ROOT, 'scripts', 'lint-skills.mjs'), join(dir, 'lint-skills.mjs'));
   const r = spawnSync(process.execPath, [join(dir, 'lint-skills.mjs')], { cwd: dir, encoding: 'utf8' });

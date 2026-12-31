@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolved, watch } from '../automation/models.mjs';
+import { readFileSync } from 'node:fs';
+import { resolved, watch, watched } from '../automation/models.mjs';
 
 const usage = (model, costUSD) => ({ [model]: { costUSD } });
 
@@ -25,4 +26,23 @@ test('watch lists each reachable model once, with what is left to measure, and n
     unavailable: { gone: 'no such alias gone' },
     missing: ['h-5'],
   });
+});
+
+test('what is watched is config, not code: the matrix models that decide nothing, then the aliases listed', () => {
+  const cfg = { matrix: [{ agent: 'a', model: 'big', primary: true }, { agent: 'a', model: 'small' }, { agent: 'b', model: 'other' }], watch: ['newest', 'small'] };
+  assert.deepEqual(watched(cfg, 'a'), ['small', 'newest']);
+  assert.deepEqual(watched({ matrix: cfg.matrix }, 'a'), ['small']);
+  const live = JSON.parse(readFileSync(new URL('../gate.config.json', import.meta.url), 'utf8'));
+  assert.ok(watched(live, 'claude').length >= 2, 'this repository watches its second matrix model and at least one alias');
+  assert.doesNotMatch(readFileSync(new URL('../automation/models.mjs', import.meta.url), 'utf8'), /'(haiku|sonnet|opus|fable)'/, 'no model is named in code');
+});
+
+test('the watch prompt caps its spend through the gate, with flags and verdicts the gate really has', () => {
+  const read = rel => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  const prompt = read('automation/model-watch.md'), gate = read('scripts/gate.mjs');
+  const command = prompt.match(/`node scripts\/gate\.mjs [^`]*`/)[0];
+  const flags = command.match(/--[a-z-]+/g);
+  assert.ok(flags.includes('--max-cost-usd'), 'the total cap is the gate\'s, not arithmetic the agent does afterwards');
+  for (const flag of flags) assert.ok(gate.includes(`'${flag}'`), `gate.mjs reads ${flag}`);
+  for (const verdict of prompt.match(/`gate: [A-Z]+(?: spend cap)?/g)) assert.ok(gate.includes(verdict.slice(7)), `gate.mjs prints ${verdict}`);
 });

@@ -6,9 +6,9 @@
 // Usage:
 //   node scripts/release.mjs bump <patch|minor|major> ["changelog line"] [--now <ISO date>] [--root <dir>]
 //   node scripts/release.mjs changelog-section <version> [--root <dir>]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const UNRELEASED_RE = /^##[ \t]+Unreleased[ \t]*$/im;
@@ -35,7 +35,7 @@ export function addUnreleased(changelog, line) {
   const heading = UNRELEASED_RE.exec(changelog);
   if (!heading) throw new Error('release: CHANGELOG.md has no "## Unreleased" section');
   const at = heading.index + heading[0].length;
-  return `${changelog.slice(0, at)}\n- ${line.replace(/^-\s*/, '')}${changelog.slice(at)}`;
+  return `${changelog.slice(0, at)}\n- ${line.replace(/^-\s+/, '')}${changelog.slice(at)}`;
 }
 
 /**
@@ -82,9 +82,16 @@ export function bumpAll(root, level, { now = new Date(), note } = {}) {
 function main() {
   const flags = {}, positional = [];
   const args = process.argv.slice(2);
-  for (let i = 0; i < args.length; i++) args[i].startsWith('--') ? (flags[args[i]] = args[++i]) : positional.push(args[i]);
+  // --root and --now are the flags; any other single word that opens with -- is a mistake, and a
+  // phrase that does is the changelog line.
+  let unknown = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--root' || args[i] === '--now') flags[args[i]] = args[++i];
+    else if (/^--\S*$/.test(args[i])) unknown = true;
+    else positional.push(args[i]);
+  }
   const root = flags['--root'] ?? ROOT;
-  const [cmd, arg, note, ...rest] = positional;
+  const [cmd, arg, note, ...rest] = unknown ? [] : positional;
   try {
     if (cmd === 'bump' && ['patch', 'minor', 'major'].includes(arg) && !rest.length) {
       const { version, date } = bumpAll(root, arg, { now: flags['--now'] ? new Date(flags['--now']) : new Date(), note });
@@ -98,4 +105,4 @@ function main() {
   } catch (err) { console.error(err.message); process.exit(1); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main();

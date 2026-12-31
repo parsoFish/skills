@@ -1,10 +1,18 @@
-import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { protectionPayload, REPO_SETTINGS, SECRET, TOKEN_URL, parseOwnerRepo, diff } from '../scripts/protect-main.mjs';
+
+// Everything a test creates in the temp dir is removed: a leftover copy of a skill is a look-alike
+// answer for a later measured run.
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
+const scratch = prefix => made[made.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
+
 
 /** What GET .../branches/main/protection answers for a branch that already matches. */
 const live = () => ({
@@ -72,9 +80,9 @@ test('diff names every setting that is wrong, and only those', () => {
 });
 
 test('a mistyped argument changes nothing: only a bare invocation applies', () => {
-  const bin = mkdtempSync(join(tmpdir(), 'protect-')), called = join(bin, 'called');
+  const bin = scratch('protect-'), called = join(bin, 'called');
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\ntouch ${called}\n`, { mode: 0o755 }); // stands in for gh, so nothing can reach GitHub
-  const script = new URL('../scripts/protect-main.mjs', import.meta.url).pathname;
+  const script = fileURLToPath(new URL('../scripts/protect-main.mjs', import.meta.url));
   for (const args of [['--chek'], ['--help'], ['--check', 'extra']]) {
     const r = spawnSync(process.execPath, [script, ...args], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
     assert.equal(r.status, 1, args.join(' '));

@@ -50,8 +50,7 @@ The fire indicator, in `graders/fired.md`. It is read in the with-skill run only
 
 ```markdown
 ---
-type: tool_used
-tool: Skill
+type: fired
 ---
 The skill loaded for a drift request.
 ```
@@ -75,8 +74,8 @@ path: docs/reference/drift.md
 ---
 ```
 
-`regex` tests a pattern against the file `target` names by `path`, or against the final message
-when `target` is left out:
+`regex` tests a quoted pattern against the file `target` names by `path`, or against the final
+message when `target` is left out:
 
 ```markdown
 ---
@@ -112,15 +111,18 @@ Write a rubric a stranger could apply: name the facts the fixture makes true, an
 ```
 
 `score` and `without` are the weighted share of scored graders that passed, averaged over runs.
-`fired` is true when the skill loaded in every with-skill run. `others` lists other skills of
-the collection that loaded. The exit code is 1 when `errors` is not empty.
+`fired` is true when the skill loaded in every with-skill run. `others` lists every other skill
+that loaded. The exit code is 1 when `errors` is not empty. `--with-only` skips
+the without-skill run, to compare a variant of a skill with a result already in hand: `without`
+and `delta` are then null, as in a near-miss case.
 
 ## How a run is isolated
 
 Each run gets its own copy of the fixture in its own temporary folder. The skill, and the rest of
 the collection, are installed outside that folder where the agent discovers skills, for the
-with-skill run only. The agent starts without the machine's own settings, skills or extensions,
-and is told to stay inside its folder.
+with-skill run only. The agent starts without the machine's own settings, skills or extensions
+(a skill built into the agent itself can still load), and is told to stay inside its folder. It cannot start a measurement of its own: the runner
+refuses inside a run, so no case can ask the agent to measure anything.
 
 The case and the skill's source are still on the machine. On Linux as root the runner hides
 them, and any folder named with `--hide`, from the agent's process. Anywhere else, or if a run

@@ -1,15 +1,23 @@
 // GitHub refuses a workflow file it cannot parse, and nothing in a job log says why; a required check
 // that never starts wedges every pull request. So: parse every workflow here, hold the two required
 // checks to the CI interface, and run the Dependabot sweep's own script against a fake `gh`.
-import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdtempSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { protectionPayload, SECRET } from '../scripts/protect-main.mjs';
 
-const dir = new URL('../.github/workflows/', import.meta.url).pathname;
+// Everything a test creates in the temp dir is removed: a leftover copy of a skill is a look-alike
+// answer for a later measured run.
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
+const scratch = prefix => made[made.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
+
+
+const dir = fileURLToPath(new URL('../.github/workflows/', import.meta.url));
 const files = readdirSync(dir).filter(f => /\.ya?ml$/.test(f));
 const text = f => readFileSync(join(dir, f), 'utf8');
 
@@ -134,7 +142,7 @@ function sweepOn(prs, { contexts = ['deterministic', 'attested'], broken, refuse
     api[`${R}/issues/${n}/comments`] = asked ? [{ body: '@dependabot rebase' }] : [];
   }
   delete api[broken];
-  const tmp = mkdtempSync(join(tmpdir(), 'sweep-')), log = join(tmp, 'log');
+  const tmp = scratch('sweep-'), log = join(tmp, 'log');
   // `gh api <path> [-X PUT] [-f k=v]...`: every call is logged with its token; a read prints the canned JSON.
   writeFileSync(join(tmp, 'gh'), `#!/usr/bin/env node
 const fs = require('fs'), a = process.argv.slice(3), path = a[0].split('?')[0], api = ${JSON.stringify(api)};
@@ -156,7 +164,7 @@ const sweepTest = (name, fn) => test(`sweep: ${name}`, { skip: !hasTools && 'nee
 sweepTest('a green Dependabot pull request is squash-merged at the commit that was checked', () => {
   const r = sweepOn([{ n: 7 }]);
   assert.deepEqual([r.status, r.out, r.writes], [0, 'merged #7\n', [merge(7)]]);
-  assert.deepEqual(r.reads, ['branches/main', 'pulls?base=main&sort=created&direction=asc&per_page=100', 'pulls/7', 'pulls/7/commits', 'commits/sha7/check-runs?per_page=100'].map(p => `${R}/${p}`));
+  assert.deepEqual(r.reads, ['branches/main', 'pulls?base=main&sort=created&direction=asc&per_page=100', 'pulls/7', 'pulls/7/commits?per_page=100', 'commits/sha7/check-runs?per_page=100'].map(p => `${R}/${p}`)); // a default page is 30: commit 31 would go unchecked
 });
 
 sweepTest('nothing merges unless every required check succeeded, as a GitHub Actions check', () => {

@@ -2,7 +2,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, cpSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { purpose, collect, renderCatalog, renderReport, writeReport, CATALOG_START, CATALOG_END } from '../scripts/report.mjs';
@@ -20,15 +21,15 @@ function repo() {
   write('gate.config.json', JSON.stringify(CONFIG));
   write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Stamps. Use when stamping.\n---\n# Demo\n\nStamps a project with its\nrelease marker.\n\n## Steps\n\n1. Stamp.\n');
   write('evals/demo/does-it/prompt.md', '---\nruns: 1\n---\n\nPlease stamp the project | now.\nSecond line.\n');
-  write('evals/demo/does-it/graders/fired.md', '---\ntype: tool_used\ntool: Skill\n---\nfired\n');
+  write('evals/demo/does-it/graders/fired.md', '---\ntype: fired\n---\nfired\n');
   write('evals/demo/does-it/graders/made.md', '---\ntype: file_exists\npath: STAMP.txt\n---\nmade\n');
   write('evals/demo/stays-out/prompt.md', 'Paint the fence.\n');
   write('evals/demo/stays-out/graders/out.md', '---\ntype: not_fired\n---\nnot its job\n');
-  const record = (id, { delta = 1, others = [] } = {}) => {
+  const record = (id, { delta = 1, others = [], fired = true } = {}) => {
     const snap = snapshot(root), base = { at: '2026-12-31', runs: 1, errors: [], costUsd: 0.25, durationMs: 90000 };
     writeEvidence(root, 'demo', { ...JSON.parse(existsSync(join(root, 'evals/attest/demo.json')) ? readFileSync(join(root, 'evals/attest/demo.json'), 'utf8') : '{}'), [id]: {
-      'does-it': { ...base, key: caseKey(snap, 'demo', 'does-it'), nearMiss: false, score: delta, without: 0, delta, fired: true, others: [], graders: [{ name: 'made', type: 'file_exists', with: 1, without: 0, detail: 'created | without: missing' }] },
-      'stays-out': { ...base, key: caseKey(snap, 'demo', 'stays-out'), nearMiss: true, score: 1, without: null, delta: null, fired: false, others, graders: [] },
+      'does-it': { ...base, key: caseKey(snap, 'demo', 'does-it'), nearMiss: false, score: 1, without: 1 - delta, delta, fired, others: [], graders: [{ name: 'fired', type: 'fired', with: fired ? 1 : 0, without: null, detail: 'loaded: demo' }, { name: 'made', type: 'file_exists', with: 1, without: 1 - delta, detail: 'created | without: missing' }] },
+      'stays-out': { ...base, key: caseKey(snap, 'demo', 'stays-out'), nearMiss: true, score: 1, without: null, delta: null, fired: false, others, graders: [{ name: 'out', type: 'not_fired', with: 1, without: null, detail: 'loaded: no skill' }] },
     } });
   };
   return { root, write, record };
@@ -59,6 +60,17 @@ test('the catalog: purpose, delta per model, prompts as examples, near-miss proo
   assert.match(renderCatalog(collect(root)), /- "Paint the fence\." — stayed out; painter took it/);
 });
 
+test('the catalog shows no number for a run that did not pass: a delta the skill did not earn is not evidence', () => {
+  const { root, record } = repo();
+  record('a/m1'); record('a/m2', { fired: false }); record('z/extra', { delta: 0.1 });
+  const mixed = renderCatalog(collect(root));
+  assert.match(mixed, /\| \*\*\+1\.00\*\* a\/m1 \(1 case\) · failed a\/m2 \(1 of 1 case\) · failed z\/extra \(1 of 1 case\) \|/, 'the skill never loaded on m2; the delta on z/extra is under the threshold');
+  record('a/m1', { fired: false });
+  const failing = renderCatalog(collect(root));
+  assert.match(failing, /\| failed a\/m1 \(1 of 1 case\) · /);
+  assert.match(failing, /- "Please stamp the project \| now\. Second line\." — FAILED$/m);
+});
+
 test('the report says whether the tree is attested, and why not', () => {
   const { root, write, record } = repo();
   assert.match(renderReport(collect(root)), /# Evidence report — NOT ATTESTED \(2 reasons\) on a\/m1\n[\s\S]*- no evidence: demo\/does-it\n- no evidence: demo\/stays-out/);
@@ -67,8 +79,8 @@ test('the report says whether the tree is attested, and why not', () => {
   assert.match(ok, /# Evidence report — ATTESTED on a\/m1/);
   assert.match(ok, /\| does-it \| a\/m1 \| \+1\.00 \| 1 \| 0 \| yes \| 1 \| \$0\.25 \| 1\.5 min \| 2026-12-31 \| pass \|/);
   assert.match(ok, /\| stays-out \| a\/m1 \| near-miss \| 1 \| — \| no \| 1 \|/);
-  assert.match(ok, /\| does-it \| a\/m2 \| \+0\.10 \| .* \| FAIL: score 0\.1 < 0\.8 \|/);
-  assert.match(ok, /### does-it\n\n\| grader \| type \| with \| without \| detail \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| made \| file_exists \| 1 \| 0 \| created \\\| without: missing \|/);
+  assert.match(ok, /\| does-it \| a\/m2 \| \+0\.10 \| .* \| FAIL: delta 0\.1 < 0\.25 \|/);
+  assert.match(ok, /### does-it\n\n\| grader \| type \| with \| without \| detail \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| fired \| fired \| 1 \| — \| loaded: demo \|\n\| made \| file_exists \| 1 \| 0 \| created \\\| without: missing \|/);
   write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Edited.\n---\n# Demo\n\nEdited.\n');
   const stale = renderReport(collect(root));
   assert.match(stale, /NOT ATTESTED \(2 reasons\)/);
@@ -91,4 +103,15 @@ test('writeReport writes REPORT.md, fills the README between its markers, and --
   assert.ok(readme.startsWith('# Mine\n\nbefore\n' + CATALOG_START) && readme.endsWith(CATALOG_END + '\nafter\n') && !readme.includes('stale'));
   assert.deepEqual(await writeReport(root), [], 'a second run changes nothing');
   assert.deepEqual(await writeReport(root, { check: true }), []);
+});
+
+test('the CLI: --check exits 1 while a generated file is out of date and 0 once it is written', () => {
+  const { root, record } = repo();
+  record('a/m1');
+  for (const rel of ['scripts/report.mjs', 'scripts/attest.mjs', 'scripts/weight.mjs', 'skills/eval-authoring/scripts/run-eval.mjs', 'skills/eval-authoring/scripts/adapters.mjs']) cpSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), join(root, rel));
+  const cli = (...args) => spawnSync(process.execPath, [join(root, 'scripts/report.mjs'), ...args], { encoding: 'utf8' });
+  const stale = cli('--check');
+  assert.deepEqual([stale.status, stale.stdout.split(' — ')[0]], [1, 'report: OUT OF DATE evals/REPORT.md']);
+  assert.deepEqual([cli().status, existsSync(join(root, 'evals/REPORT.md'))], [0, true]);
+  assert.deepEqual([cli('--check').status, cli('--check').stdout], [0, 'report: up to date\n']);
 });

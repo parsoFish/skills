@@ -6,10 +6,11 @@
 // the eval prompts as usage examples, the near-miss prompts it must stay out of, its context weight.
 // Deterministic: the same tree always renders the same bytes.
 // Usage: node scripts/report.mjs [--check]     --check writes nothing and exits 1 if either is out of date
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, primary, entryId, skills, cases, snapshot, caseKey, readEvidence, verdict, verifyEvidence } from './attest.mjs';
+import { loadConfig, primary, entryId, skills, cases, snapshot, caseKey, readEvidence, verdict, mismatch, verifyEvidence } from './attest.mjs';
+import { measure, listFiles } from './weight.mjs';
 import { loadCase } from '../skills/eval-authoring/scripts/run-eval.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,8 +29,7 @@ export function purpose(skillMd) {
   return oneLine(body.match(/^# .*\r?\n+((?:(?!#).+\r?\n?)+)/m)?.[1] ?? '', 400);
 }
 
-/** Everything the two documents show, read from the tree. `weigh(root)` is scripts/weight.mjs's
- * measure, when that script exists. */
+/** Everything the two documents show, read from the tree. `weigh(root)` gives each skill's weight. */
 export function collect(root, { weigh = null } = {}) {
   const cfg = loadConfig(root), snap = snapshot(root), weights = weigh ? weigh(root) : {};
   const all = skills(root).map(name => {
@@ -38,7 +38,7 @@ export function collect(root, { weigh = null } = {}) {
       name, recorded, purpose: purpose(readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8')), weight: weights[name] ?? null,
       cases: cases(root, name).map(c => {
         const loaded = loadCase(join(root, 'evals', name, c));
-        return { name: c, prompt: oneLine(loaded.prompt), nearMiss: loaded.graders.some(g => g.type === 'not_fired'), key: caseKey(snap, name, c) };
+        return { name: c, prompt: oneLine(loaded.prompt), nearMiss: loaded.nearMiss, graders: loaded.graders, key: caseKey(snap, name, c) };
       }),
     };
   });
@@ -50,18 +50,23 @@ export function collect(root, { weigh = null } = {}) {
 /** A case's recorded result for one agent/model, only if it was measured on today's content. */
 const current = (skill, id, c) => { const e = skill.recorded[id]?.[c.name]; return e && e.key === c.key ? e : null; };
 
-export function renderCatalog({ ids, primaryId, skills: all }) {
+/** The catalog shows a number only for a result that passed: a delta from a run in which the skill
+ * never loaded, or one under the thresholds, is not the skill's doing. */
+export function renderCatalog({ cfg, ids, primaryId, skills: all }) {
+  const passed = (e, c) => !mismatch(e, c) && verdict(e, cfg).ok;
   const deltas = s => ids.map(id => {
-    const got = s.cases.filter(c => !c.nearMiss).map(c => current(s, id, c)).filter(Boolean);
+    const got = s.cases.filter(c => !c.nearMiss).map(c => [current(s, id, c), c]).filter(([e]) => e);
     if (!got.length) return null;
-    const mean = signed(got.reduce((sum, e) => sum + e.delta, 0) / got.length);
-    return `${id === primaryId ? `**${mean}**` : mean} ${id} (${got.length} case${got.length === 1 ? '' : 's'})`;
+    const failed = got.filter(([e, c]) => !passed(e, c)).length, count = `${got.length} case${got.length === 1 ? '' : 's'}`;
+    if (failed) return `failed ${id} (${failed} of ${count})`;
+    const mean = signed(got.reduce((sum, [e]) => sum + e.delta, 0) / got.length);
+    return `${id === primaryId ? `**${mean}**` : mean} ${id} (${count})`;
   }).filter(Boolean).join(' · ') || 'not measured yet';
   const weight = s => (s.weight ? `${kb(s.weight.always)} always · ${kb(s.weight.trigger)} when used · ${kb(s.weight.demand)} on demand` : null);
   const rows = all.map(s => [`[${s.name}](skills/${s.name}/SKILL.md)`, s.purpose, deltas(s), ...(all.some(weight) ? [weight(s)] : [])]);
   const detail = all.map(s => {
     const stayedOut = c => { const e = current(s, primaryId, c); return !e ? 'not measured yet' : e.score === 1 ? `stayed out${e.others.length ? `; ${e.others.join(', ')} took it` : ''}` : 'LOADED — the boundary is not holding'; };
-    const asks = s.cases.filter(c => !c.nearMiss).map(c => `- "${c.prompt}" — Δ ${signed(current(s, primaryId, c)?.delta)}`);
+    const asks = s.cases.filter(c => !c.nearMiss).map(c => { const e = current(s, primaryId, c); return `- "${c.prompt}" — ${e && !passed(e, c) ? 'FAILED' : `Δ ${signed(e?.delta)}`}`; });
     const misses = s.cases.filter(c => c.nearMiss).map(c => `- "${c.prompt}" — ${stayedOut(c)}`);
     return [`**${s.name}** — ask for it like this (each prompt is a measured eval case):`, ...(asks.length ? asks : ['- no case yet']), 'It must stay out of (near-miss cases):', ...(misses.length ? misses : ['- no near-miss case yet'])].join('\n');
   });
@@ -93,10 +98,8 @@ export function renderReport(model) {
 }
 
 /** What each generated file should hold now; `null` for a README without the markers. */
-export async function render(root) {
-  const weightPath = join(root, 'scripts', 'weight.mjs');
-  const w = existsSync(weightPath) ? await import(weightPath) : null;
-  const model = collect(root, { weigh: w ? r => w.measure(r, w.listFiles(r)).skills : null });
+export function render(root) {
+  const model = collect(root, { weigh: r => measure(r, listFiles(r)).skills });
   const readmePath = join(root, 'README.md');
   const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : '';
   const a = readme.indexOf('<!-- skills-catalog:start'), b = readme.indexOf(CATALOG_END);
@@ -106,9 +109,9 @@ export async function render(root) {
   };
 }
 
-export async function writeReport(root, { check = false } = {}) {
+export function writeReport(root, { check = false } = {}) {
   const stale = [];
-  for (const [rel, text] of Object.entries(await render(root))) {
+  for (const [rel, text] of Object.entries(render(root))) {
     const path = join(root, rel);
     if (text === null || (existsSync(path) && readFileSync(path, 'utf8') === text)) continue;
     stale.push(rel);
@@ -117,9 +120,9 @@ export async function writeReport(root, { check = false } = {}) {
   return stale;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const check = process.argv.includes('--check');
-  const stale = await writeReport(ROOT, { check });
+  const stale = writeReport(ROOT, { check });
   console.log(`report: ${stale.length ? `${check ? 'OUT OF DATE' : 'wrote'} ${stale.join(', ')}` : 'up to date'}${check && stale.length ? ' — run `node scripts/report.mjs` and commit the result' : ''}`);
   process.exitCode = check && stale.length ? 1 : 0;
 }

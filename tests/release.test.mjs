@@ -1,11 +1,18 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { bumpVersion, isoDate, addUnreleased, rollChangelog, changelogSection, bumpAll } from '../scripts/release.mjs';
+
+// Everything a test creates in the temp dir is removed: a leftover copy of a skill is a look-alike
+// answer for a later measured run.
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
+const scratch = prefix => made[made.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -67,7 +74,7 @@ test('changelogSection returns one version\'s heading and body, not neighbouring
 });
 
 function tempRepo(changelog) {
-  const root = mkdtempSync(join(tmpdir(), 'release-'));
+  const root = scratch('release-');
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@x/y', version: '0.1.0', private: true }, null, 2));
   writeFileSync(join(root, 'CHANGELOG.md'), changelog);
   return root;
@@ -104,7 +111,15 @@ test('the CLI takes the changelog line wherever it stands, and refuses arguments
     assert.equal(bad.status, 1, args.join(' '));
     assert.match(bad.stderr, /usage:/);
   }
+  for (const args of [['bump', 'patch', '--dry-run', '--root', root], ['bump', 'patch', 'a line', '--rot', root]]) {
+    const bad = cli(...args);
+    assert.equal(bad.status, 1, args.join(' '));
+    assert.match(bad.stderr, /usage:/);
+  }
   assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '0.1.1', 'a refused call changes nothing');
+  const dashed = cli('bump', 'patch', '--verify-only now prints reasons', '--root', root, '--now', '2026-09-14');
+  assert.equal(dashed.status, 0, dashed.stderr);
+  assert.match(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), /## 0\.1\.2 — 2026-09-14\n- --verify-only now prints reasons\n/, 'a line that opens with two hyphens is still the line');
 });
 
 test('package.json is the only place the version lives, and a release needs no provider tooling', () => {

@@ -1,6 +1,6 @@
 ---
 name: eval-authoring
-description: Measures whether a skill improves an agent's work by running a task with and without it. Use when writing an eval case, proving a skill change helps, or re-testing a skill on another model.
+description: Measures whether a skill improves an agent's work by running a task with and without it. Use when writing an eval case for a skill, proving a skill change helps, or re-testing a skill on another model.
 license: MIT
 ---
 
@@ -34,15 +34,16 @@ must still be served. This case is the proof that the skill has a boundary.
 
 ## 4. Run both cases
 
-From this skill's folder:
+A run starts a headless agent command-line tool, one that `scripts/adapters.mjs` has an entry
+for, installed and signed in. Each agent run costs money: ask the user before the first one.
+From the working directory, where SKILL_DIR is this skill's folder:
 
 ```
-node scripts/run-eval.mjs <caseDir> --skill <skillDir> --collection <dir holding the sibling skills>
+node SKILL_DIR/scripts/run-eval.mjs <caseDir> --skill <skillDir> --collection <dir holding the sibling skills> --max-cost-usd <the most one agent run may spend>
 ```
 
-`--model` picks the model, `--judge-model` a cheaper one for rubrics, `--runs` overrides the
-case's run count, `--out` also writes the result to a file. Each agent run costs money; the result reports
-`costUsd`.
+The result reports `costUsd`. `--model` picks the model, `--judge-model` a cheaper one for rubrics, `--runs`
+overrides the case's run count, `--out` also writes the result to a file; `--help` lists the rest.
 
 ## 5. Read the result
 
@@ -69,5 +70,5 @@ Re-run when the skill, the case or the model changes: a delta holds for one agen
 ## When not to use
 
 - Writing or restructuring a skill: use `skill-dev`.
-- Testing a script's logic: write an ordinary unit test beside the script.
+- Testing a script's logic: write an ordinary unit test.
 - Judging a skill's wording by reading it: that is review, not measurement.

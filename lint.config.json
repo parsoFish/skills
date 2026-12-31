@@ -4,7 +4,8 @@
     "anyCase": [
       "anthropic", "claude", "sonnet", "opus", "haiku",
       "openai", "chatgpt", "gpt", "codex",
-      "gemini", "copilot", "windsurf", "cline", "aider", "opencode"
+      "gemini", "copilot", "windsurf", "cline", "aider", "opencode",
+      "llama", "mistral", "grok", "deepseek", "qwen"
     ],
     "exactCase": [
       "Cursor", ".cursor/", ".cursorrules", ".clinerules",
@@ -13,13 +14,9 @@
       "apply_patch", "update_plan"
     ],
     "allow": {
-      "skills/eval-authoring/scripts/adapters.mjs": ["claude"],
-      "skills/skill-dev/references/sources.md": ["claude", "openai"]
+      "skills/eval-authoring/scripts/adapters.mjs": ["claude"]
     }
   },
   "forbiddenTerms": ["forge", "gitweave", "betterado", "mdtoc", "gitpulse", "trafficgame", "dj-lights", "linearb", "parso", "parsofish", "parsonson"],
-  "allowedFlags": {
-    "architecture": ["--help"]
-  },
   "lintExcludePaths": ["evals/attest/**", "evals/REPORT.md", "evals/ledger.md"]
 }

@@ -3,16 +3,17 @@
 // is the static half). For one skill: build variants in a temp dir with ONE reference file or ONE
 // SKILL.md section removed, run the skill's eval cases against each variant through the evidence
 // runner, and report every removal that does not lower any case's score. That content is dead
-// weight: delete it.
+// weight: delete it. A variant is compared with the full skill, so only the with-skill arm runs.
 //
 //   node scripts/ablate.mjs <skill> --dry-run                 the plan; spends nothing
 //   node scripts/ablate.mjs <skill> --max-cost-usd 10 [--agent <id>] [--model <id>] [--runs N] [--json]
 //
 // Spends real money: on demand only, never in CI. One run of a case is noisy, so confirm a DEAD
 // WEIGHT verdict with --runs 3 before deleting. --runner <path> swaps the runner (tests use a stub).
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdtempSync, cpSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdtempSync, cpSync, rmSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { join, relative, resolve, basename } from 'node:path';
 
 const RUNNER = 'skills/eval-authoring/scripts/run-eval.mjs';
@@ -59,8 +60,8 @@ export function ablate({ root, skill, maxCostUsd, run }) {
   try {
     const full = score(skillDir);
     const results = variants(skillDir).map(({ id, bytes, apply }, i) => {
-      let scores = Array.isArray(full) ? 'spend cap' : full;
-      if (Array.isArray(full) && spent + dearest <= maxCostUsd) {
+      let scores = full;
+      if (Array.isArray(full)) {
         const dir = join(tmp, String(i), skill);
         cpSync(skillDir, dir, { recursive: true }); apply(dir);
         scores = score(dir);
@@ -79,7 +80,7 @@ function main(argv, root) {
   if (!skill || !existsSync(join(skillDir, 'SKILL.md'))) throw new Error('usage: ablate.mjs <skill> (--dry-run | --max-cost-usd <n>) [--agent <id>] [--model <id>] [--runs N] [--json]');
   const plan = variants(skillDir), cases = casesOf(root, skill);
   if (flag('--dry-run')) {
-    console.log(`ablate ${skill}: (1 full skill + ${plan.length} variants) x ${cases.length} case(s) = ${(1 + plan.length) * cases.length} runner invocations, each with and without the skill`);
+    console.log(`ablate ${skill}: (1 full skill + ${plan.length} variants) x ${cases.length} case(s) = ${(1 + plan.length) * cases.length} runner invocations, with-skill arm only`);
     for (const v of plan) console.log(`${String(v.bytes).padStart(7)} B  ${v.id}`);
     console.log(`cases: ${cases.map(c => basename(c)).join(', ') || 'NONE'}\nnothing spent (--dry-run)`);
     return 0;
@@ -91,7 +92,7 @@ function main(argv, root) {
   const forwarded = ['--agent', '--model', '--runs'].flatMap(f => (flag(f) ? [f, value(f)] : []));
   const run = ({ caseDir, skillDir: dir, out }) => {
     rmSync(out, { force: true }); // the runner exits non-zero when a run errored but still writes --out
-    spawnSync(process.execPath, [runner, caseDir, '--skill', dir, '--out', out, ...forwarded], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+    spawnSync(process.execPath, [runner, caseDir, '--skill', dir, '--out', out, '--with-only', '--hide', join(root, 'evals'), '--hide', join(root, 'tests'), ...forwarded], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     if (!existsSync(out)) throw new Error(`the runner wrote no result for ${basename(caseDir)}`);
     return JSON.parse(readFileSync(out, 'utf8'));
   };
@@ -106,6 +107,6 @@ function main(argv, root) {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   try { process.exitCode = main(process.argv.slice(2), process.cwd()); } catch (e) { console.error(`ablate: ${e.message}`); process.exitCode = 1; }
 }

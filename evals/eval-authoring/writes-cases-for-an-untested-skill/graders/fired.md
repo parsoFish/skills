@@ -1,5 +1,4 @@
 ---
-type: tool_used
-tool: Skill
+type: fired
 ---
 The skill loaded for a request to measure an untested skill.

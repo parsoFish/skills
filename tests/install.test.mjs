@@ -4,14 +4,21 @@
 // checkout (every PR); `owner/repo`, the published repository (release.yml, on every push to main).
 // npx needs the npm registry once. Without it this file skips with a message saying the install is
 // unproven; in CI that is a failure, because an unproven install must never look green there.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, cpSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Everything a test creates in the temp dir is removed: a leftover copy of a skill is a look-alike
+// answer for a later measured run.
+const made = [];
+after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
+const scratch = prefix => made[made.push(mkdtempSync(join(tmpdir(), prefix))) - 1];
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = process.env.SKILLS_SOURCE || ROOT;
@@ -30,7 +37,7 @@ function skills(home, cwd, ...args) {
 }
 /** A fresh machine: a home directory holding the given agents' config dirs, and an empty project. */
 function machine(...agentDirs) {
-  const home = mkdtempSync(join(tmpdir(), 'home-')), project = mkdtempSync(join(tmpdir(), 'project-'));
+  const home = scratch('home-'), project = scratch('project-');
   for (const d of agentDirs) mkdirSync(join(home, d));
   return { home, project };
 }
@@ -87,7 +94,7 @@ test('--skill installs one skill and only that one', opts, () => {
 
 test('one update command brings an installed machine a changed skill and a newly added one', opts, () => {
   const { home, project } = machine();
-  const upstream = mkdtempSync(join(tmpdir(), 'upstream-'));
+  const upstream = scratch('upstream-');
   const commit = message => { for (const args of [['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', message]]) assert.equal(spawnSync('git', args, { cwd: upstream }).status, 0, `git ${args[0]}`); };
   cpSync(join(ROOT, 'skills'), join(upstream, 'skills'), { recursive: true });
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: upstream });

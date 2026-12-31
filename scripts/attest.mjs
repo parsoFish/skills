@@ -5,13 +5,14 @@
 // content key it was measured against — a digest over the git blob hashes of the skill, the case
 // and the runner that measured it. Verifying recomputes the keys from the working tree (the same
 // bytes as a fresh checkout) and re-applies gate.config.json's thresholds to the recorded numbers:
-// no model, no API key, no network. docs/gate-runbook.md has one section per failure reason.
+// no model, no API key, no network. docs/gate-runbook.md has one row per failure reason.
 // Usage: node scripts/attest.mjs verify [--base <ref>]
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCase } from '../skills/eval-authoring/scripts/run-eval.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RUNNER = 'skills/eval-authoring/scripts/';
@@ -34,6 +35,26 @@ export function loadConfig(root) {
 }
 export const primary = cfg => cfg.matrix.find(m => m.primary);
 export const entryId = e => `${e.agent}/${e.model}`;
+
+/** The first of `base`, origin/main and main that is a commit here, as its merge base with HEAD. */
+function forkPoint(root, base = 'origin/main') {
+  const resolves = ref => spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: root }).status === 0;
+  const ref = [base, 'origin/main', 'main'].find(resolves);
+  return ref ? git(root, ['merge-base', ref, 'HEAD']).trim() : null;
+}
+
+/** The config a change is judged by. A change cannot relax its own pass rule: where the base commit
+ * has thresholds and a primary model, the higher threshold and the base's primary apply. A lower
+ * threshold or another primary takes effect once it is merged, in a change of its own. */
+export function strictest(root, cfg, base) {
+  const from = forkPoint(root, base), was = from && spawnSync('git', ['show', `${from}:gate.config.json`], { cwd: root, encoding: 'utf8' });
+  let old; try { old = JSON.parse(was.stdout); } catch { return cfg; }
+  const higher = k => (typeof old[k] === 'number' && old[k] > cfg[k] ? old[k] : cfg[k]);
+  const first = Array.isArray(old.matrix) ? old.matrix.filter(m => m.primary) : [];
+  if (first.length !== 1 || entryId(first[0]) === entryId(primary(cfg))) return { ...cfg, threshold: higher('threshold'), minDelta: higher('minDelta') };
+  const rest = cfg.matrix.filter(m => entryId(m) !== entryId(first[0])).map(({ primary: _, ...m }) => m);
+  return { ...cfg, threshold: higher('threshold'), minDelta: higher('minDelta'), matrix: [first[0], ...rest] };
+}
 
 const dirs = path => (existsSync(path) ? readdirSync(path, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort() : []);
 export const skills = root => dirs(join(root, 'skills')).filter(s => existsSync(join(root, 'skills', s, 'SKILL.md')));
@@ -72,6 +93,22 @@ export function verdict(e, cfg) {
   return { ok: true, why: '' };
 }
 
+/** How a record contradicts its case or its own grader rows, or null. No key signs evidence, so
+ * this is what stands between an edited headline number and a pass: the kind of case comes from
+ * the case, and score, without and delta must be what the rows add up to. */
+export function mismatch(e, c) {
+  if (e.errors?.length) return null; // fails by the pass rule; its rows may be incomplete
+  if (e.nearMiss !== c.nearMiss) return `recorded as ${e.nearMiss ? 'a near-miss' : 'an outcome'} case`;
+  if (String(e.graders?.map(g => g.name)) !== String(c.graders.map(g => g.name))) return 'its grader rows are not the case\'s graders';
+  const scored = c.graders.map((g, i) => [g.weight, e.graders[i]]).filter((_, i) => c.graders[i].type !== 'fired');
+  const total = scored.reduce((sum, [w]) => sum + w, 0), round = n => Math.round(n * 1e3) / 1e3;
+  const sum = arm => round(total ? scored.reduce((n, [w, row]) => n + w * row[arm], 0) / total : 0);
+  if (round(e.score) !== sum('with')) return `score ${e.score} is not what its grader rows add up to (${sum('with')})`;
+  if (c.nearMiss) return null;
+  if (round(e.without) !== sum('without')) return `without ${e.without} is not what its grader rows add up to (${sum('without')})`;
+  return round(e.delta) === round(e.score - e.without) ? null : `delta ${e.delta} is not score minus without`;
+}
+
 /** Reasons the tree is not attested for one matrix entry (the primary unless `id` is given). */
 export function verifyEvidence(root, cfg, id = entryId(primary(cfg))) {
   const snap = snapshot(root), reasons = [];
@@ -79,10 +116,12 @@ export function verifyEvidence(root, cfg, id = entryId(primary(cfg))) {
     const recorded = readEvidence(root, skill)[id] ?? {}, names = cases(root, skill);
     if (!names.length) reasons.push(`no cases: ${skill}`);
     for (const c of names) {
-      const e = recorded[c];
-      if (!e) reasons.push(`no evidence: ${skill}/${c}`);
-      else if (e.key !== caseKey(snap, skill, c)) reasons.push(`stale evidence: ${skill}/${c}`);
-      else if (!verdict(e, cfg).ok) reasons.push(`case failed: ${skill}/${c} — ${verdict(e, cfg).why}`);
+      const e = recorded[c], at = `${skill}/${c}`;
+      let loaded; try { loaded = loadCase(join(root, 'evals', skill, c)); } catch (err) { reasons.push(`case cannot be read: ${at} — ${err.message}`); continue; }
+      if (!e) reasons.push(`no evidence: ${at}`);
+      else if (e.key !== caseKey(snap, skill, c)) reasons.push(`stale evidence: ${at}`);
+      else if (mismatch(e, loaded)) reasons.push(`evidence does not match its case: ${at} — ${mismatch(e, loaded)}`);
+      else if (!verdict(e, cfg).ok) reasons.push(`case failed: ${at} — ${verdict(e, cfg).why}`);
     }
   }
   return reasons;
@@ -91,10 +130,8 @@ export function verifyEvidence(root, cfg, id = entryId(primary(cfg))) {
 /** A change under skills/ since the base must come with a version bump and a changelog line.
  * Compares the working tree, so it reads the same before and after the commit. */
 export function releaseReasons(root, base = 'origin/main') {
-  const resolves = ref => spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: root }).status === 0;
-  const ref = [base, 'origin/main', 'main'].find(resolves);
-  if (!ref) return [];
-  const from = git(root, ['merge-base', ref, 'HEAD']).trim();
+  const from = forkPoint(root, base);
+  if (!from) return [];
   const changed = git(root, ['diff', '--name-only', from, '--', 'skills']) + git(root, ['ls-files', '-o', '--exclude-standard', '--', 'skills']);
   if (!changed.trim()) return [];
   const versionAt = text => { try { return JSON.parse(text).version; } catch { return null; } };
@@ -106,11 +143,11 @@ export function releaseReasons(root, base = 'origin/main') {
 }
 
 export function verify(root, { base } = {}) {
-  const reasons = [...verifyEvidence(root, loadConfig(root)), ...releaseReasons(root, base)];
+  const reasons = [...verifyEvidence(root, strictest(root, loadConfig(root), base)), ...releaseReasons(root, base)];
   return { ok: reasons.length === 0, reasons };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const args = process.argv.slice(2);
   if (args[0] !== 'verify') { console.error('usage: node scripts/attest.mjs verify [--base <ref>]'); process.exit(1); }
   const { ok, reasons } = verify(ROOT, { base: args.includes('--base') ? args[args.indexOf('--base') + 1] : undefined });

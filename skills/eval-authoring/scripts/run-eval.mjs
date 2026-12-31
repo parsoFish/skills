@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // Measures what a skill changes. Runs a headless agent on one eval case with the skill installed
 // and again without it, applies the case's graders to both runs, and prints the delta as JSON.
-// Usage: node run-eval.mjs <caseDir> --skill <skillDir> [--collection <dir>] [--hide <dir>] [--agent <id>]
-//          [--model <id>] [--judge-model <id>] [--runs N] [--max-cost-usd N] [--out <file.json>] [--keep]
-// No dependencies. Everything agent-specific is the table in adapters.mjs.
+// `node run-eval.mjs --help` lists the flags. No dependencies. Everything agent-specific is the
+// table in adapters.mjs.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { ADAPTERS } from './adapters.mjs';
 
 const JUDGE_VOTES = 3;
 const JUDGE_MAX_CHARS = 60000;
 const JUDGE_TIMEOUT_MS = 180000;
 const JUDGE_SYSTEM = 'You are a strict grader. Judge only the content you are given against the rubric.';
+export const INSIDE = 'RUN_EVAL_INSIDE'; // set for every agent this runner starts: a measured run must not start another
 const round = n => Math.round(n * 1e4) / 1e4;
 const mean = list => round(list.reduce((sum, n) => sum + n, 0) / list.length);
 
@@ -81,12 +81,20 @@ export function loadCase(caseDir) {
   const gdir = join(dir, 'graders');
   const graders = (existsSync(gdir) ? readdirSync(gdir) : []).filter(n => n.endsWith('.md')).sort().map(n => {
     const { fields: g, body } = parseFrontmatter(readFileSync(join(gdir, n), 'utf8'));
-    const type = g.type === 'tool_used' && g.tool === 'Skill' ? 'fired' : g.type; // the older spelling of `fired`
-    if (!Object.hasOwn(GRADERS, type)) throw new Error(`${join(gdir, n)}: unsupported grader type "${g.type}"`);
-    return { name: n.slice(0, -3), type, weight: g.weight ?? 1, file: (g.target ?? g.focus)?.path ?? g.path ?? null, pattern: g.pattern, flags: g.flags ?? '', rubric: body };
+    const type = g.type;
+    const grader = { name: n.slice(0, -3), type, weight: g.weight ?? 1, file: (g.target ?? g.focus)?.path ?? g.path ?? null, pattern: g.pattern, flags: g.flags ?? '', rubric: body };
+    const bad = !Object.hasOwn(GRADERS, type) ? `unsupported grader type "${g.type}"`
+      : typeof grader.weight !== 'number' ? `weight must be a number, got ${grader.weight}`
+      : type === 'file_exists' && !grader.file ? 'a file_exists grader needs path'
+      : type === 'regex' && g.pattern === undefined ? 'a regex grader needs pattern'
+      : type === 'regex' && typeof g.pattern !== 'string' ? 'pattern must be a quoted string'
+      : type === 'llm' && !body ? 'an llm grader needs a rubric under the frontmatter' : null;
+    if (bad) throw new Error(`${join(gdir, n)}: ${bad}`);
+    if (type === 'regex') try { new RegExp(g.pattern, grader.flags); } catch (err) { throw new Error(`${join(gdir, n)}: ${err.message}`); }
+    return grader;
   });
   return {
-    name: basename(dir), dir, prompt, fixture, graders,
+    name: basename(dir), dir, prompt, fixture, graders, nearMiss: graders.some(g => g.type === 'not_fired'),
     runs: fields.runs ?? 1, maxTurns: fields.max_turns ?? null, timeoutMs: (fields.timeout_seconds ?? 900) * 1000, tools: fields.allowed_tools ?? null,
   };
 }
@@ -94,6 +102,20 @@ export function loadCase(caseDir) {
 /** True where a child process can be given a private view of the filesystem (Linux, as root). */
 export const CAN_HIDE = process.platform === 'linux' && process.getuid?.() === 0 && spawnSync('unshare', ['-m', 'true']).status === 0;
 const HIDE_SH = 'n=$1; shift; while [ "$n" -gt 0 ]; do mount -t tmpfs none "$1" || exit 97; shift; n=$((n-1)); done; exec "$@"';
+
+// What an interrupted runner must not leave behind: agents still spending, and temp folders that
+// hold a copy of every skill for the next run without one to find.
+const live = new Set(), temps = new Set();
+const temp = () => { const dir = mkdtempSync(join(tmpdir(), 'run-eval-')); temps.add(dir); return dir; };
+function onInterrupt() {
+  if (onInterrupt.armed) return;
+  onInterrupt.armed = true;
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.on(signal, () => {
+    for (const pid of live) try { process.kill(-pid, 'SIGKILL'); } catch { /* already gone */ }
+    for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+    process.exit(code);
+  });
+}
 
 /** One headless agent call. Resolves (never rejects) with { text, costUsd, loaded, error, raw, ms }.
  * The child gets its own process group so a timeout, or anything the agent left running, dies with it.
@@ -103,7 +125,9 @@ export function invoke(adapter, prompt, call, { cwd, timeoutMs, log, hide = [] }
     const started = Date.now();
     let out = '', err = '', timedOut = false, settled = false;
     const [bin, argv] = hide.length ? ['unshare', ['-m', 'sh', '-c', HIDE_SH, 'sh', String(hide.length), ...hide, adapter.bin, ...adapter.argv(call)]] : [adapter.bin, adapter.argv(call)];
-    const child = spawn(bin, argv, { cwd, detached: true, env: { ...process.env, ...adapter.env } });
+    const child = spawn(bin, argv, { cwd, detached: true, env: { ...process.env, ...adapter.env, [INSIDE]: '1' } });
+    live.add(child.pid);
+    for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8'); // a character split across two reads is still one character
     const killGroup = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
     const timer = setTimeout(() => { timedOut = true; killGroup(); }, timeoutMs);
     const finish = (startError, code) => {
@@ -111,8 +135,11 @@ export function invoke(adapter, prompt, call, { cwd, timeoutMs, log, hide = [] }
       settled = true;
       clearTimeout(timer);
       killGroup();
+      live.delete(child.pid);
       if (log) writeFileSync(log, out);
       const parsed = adapter.parse(out);
+      // 126 and 127 are the shell's "cannot run it" and "not found", when the tool was started through one
+      if (code === 126 || code === 127) startError = `cannot start ${adapter.bin}: ${err.trim().slice(-200) || 'not found'}`;
       const error = startError ?? (timedOut ? `timed out after ${timeoutMs / 1000}s` : parsed.error ?? (code ? `exit ${code}: ${err.trim().slice(-300)}` : null));
       done({ ...parsed, error, raw: out, ms: Date.now() - started });
     };
@@ -141,7 +168,7 @@ const RULE = 'Work only inside the current directory and the folders of installe
  * agent where the OS allows; a run whose transcript still names one found the answer on the
  * machine, and is an error. */
 async function runArm(kind, n, c, ctx) {
-  const home = mkdtempSync(join(tmpdir(), 'run-eval-'));
+  const home = temp();
   ctx.homes.push({ home, label: `${kind}-${n}` });
   const ws = join(home, 'workspace');
   cpSync(ctx.template, ws, { recursive: true });
@@ -163,7 +190,8 @@ async function runArm(kind, n, c, ctx) {
 
 /** Runs a case and returns the result object the CLI prints. Throws only on a setup problem
  * (bad arguments, a failing fixture); a failing agent run is reported in `errors`. */
-export async function runCase(caseDir, { skill, collection, agent, model = null, judgeModel = null, runs, maxCostUsd = null, keep = false, hide = [], canHide = CAN_HIDE, adapters = ADAPTERS } = {}) {
+export async function runCase(caseDir, { skill, collection, agent, model = null, judgeModel = null, runs, maxCostUsd = null, withOnly = false, keep = false, hide = [], canHide = CAN_HIDE, adapters = ADAPTERS } = {}) {
+  if (process.env[INSIDE]) throw new Error('refusing to start inside a measured run: a measurement never starts another, nothing was spent');
   agent ??= Object.keys(adapters)[0];
   const adapter = adapters[agent];
   if (!adapter) throw new Error(`unknown agent "${agent}" — known: ${Object.keys(adapters).join(', ')}`);
@@ -173,8 +201,9 @@ export async function runCase(caseDir, { skill, collection, agent, model = null,
   if (!Number.isInteger(n) || n < 1) throw new Error(`runs must be a whole number of 1 or more, got ${n}`);
   if (maxCostUsd !== null && !(maxCostUsd > 0)) throw new Error(`the cost cap must be a number above 0, got ${maxCostUsd}`);
   const started = Date.now();
-  const root = mkdtempSync(join(tmpdir(), 'run-eval-')); // fixture template, judge cwd, transcripts
-  const skillsHome = mkdtempSync(join(tmpdir(), 'run-eval-'));
+  onInterrupt();
+  const root = temp(); // fixture template, judge cwd, transcripts
+  const skillsHome = temp();
   const homes = [];
   try {
     const template = join(root, 'template');
@@ -192,20 +221,20 @@ export async function runCase(caseDir, { skill, collection, agent, model = null,
       cpSync(dir, dest, { recursive: true });
     }
     const ctx = { root, homes, canHide, sources: [c.dir, resolve(skill), ...(collection ? [resolve(collection)] : []), ...hide.map(p => resolve(p))].filter(existsSync), template, judgeDir, skillsHome, adapter, model, judgeModel: judgeModel ?? model, maxCostUsd, skill: name };
-    const nearMiss = c.graders.some(g => g.type === 'not_fired');
+    const { nearMiss } = c, single = nearMiss || withOnly;
     const withRuns = [], withoutRuns = [];
     for (let i = 1; i <= n; i++) {
-      const [w, wo] = await Promise.all([runArm('with', i, c, ctx), nearMiss ? null : runArm('without', i, c, ctx)]);
+      const [w, wo] = await Promise.all([runArm('with', i, c, ctx), single ? null : runArm('without', i, c, ctx)]);
       withRuns.push(w);
       if (wo) withoutRuns.push(wo);
     }
     const all = [...withRuns, ...withoutRuns];
     const score = mean(withRuns.map(r => r.score));
-    const without = nearMiss ? null : mean(withoutRuns.map(r => r.score));
+    const without = single ? null : mean(withoutRuns.map(r => r.score));
     const frac = (list, i) => (list.length && list[0].rows[i] ? mean(list.map(r => (r.rows[i].pass ? 1 : 0))) : null);
     return {
       case: c.name, skill: name, agent, model, judgeModel: ctx.judgeModel, runs: n, nearMiss,
-      score, without, delta: nearMiss ? null : round(score - without),
+      score, without, delta: single ? null : round(score - without),
       fired: withRuns.every(r => r.loaded.includes(name)),
       others: [...new Set(withRuns.flatMap(r => r.loaded))].filter(s => s !== name).sort(),
       errors: all.flatMap(r => r.errors),
@@ -219,28 +248,52 @@ export async function runCase(caseDir, { skill, collection, agent, model = null,
   } finally {
     for (const { home, label } of homes) if (keep) renameSync(join(home, 'workspace'), join(root, label));
     for (const dir of [skillsHome, ...homes.map(h => h.home), ...(keep ? [] : [root])]) rmSync(dir, { recursive: true, force: true });
+    for (const dir of [root, skillsHome, ...homes.map(h => h.home)]) temps.delete(dir);
   }
 }
 
+const USAGE = `usage: node run-eval.mjs <caseDir> --skill <skillDir> [flags]
+Runs the case with the skill and without it; prints { score, without, delta, fired, errors, costUsd, ... } as JSON.
+  --skill <dir>        the skill folder to measure (any folder holding a SKILL.md)
+  --collection <dir>   sibling skills to install beside it in the with-skill run
+  --hide <dir>         a folder the agent must not see, such as the other cases; repeatable
+  --agent <id>         the entry of adapters.mjs to drive (default: the first)
+  --model <id>         the agent's model
+  --judge-model <id>   the model that votes on rubrics (default: --model)
+  --runs N             repeat the case N times, overriding its own setting
+  --max-cost-usd N     the most one agent run may spend; a run that hits it is an error
+  --with-only          skip the without-skill run: score only, "without" and "delta" are null
+  --keep               keep transcripts and workspaces; the result names the folder
+  --out <file.json>    also write the result to a file`;
+
+/** Throws on an argument the usage does not name: a mistyped --max-cost-usd would be no cap. */
+export function parseArgs(argv) {
+  const o = { caseDir: argv[0], out: undefined, skill: undefined, collection: undefined, hide: [], agent: undefined, model: null, judgeModel: null, runs: undefined, maxCostUsd: null, withOnly: false, keep: false };
+  const key = { '--out': 'out', '--skill': 'skill', '--collection': 'collection', '--hide': 'hide', '--agent': 'agent', '--model': 'model', '--judge-model': 'judgeModel', '--runs': 'runs', '--max-cost-usd': 'maxCostUsd' };
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i], k = key[a];
+    if (a === '--with-only') o.withOnly = true;
+    else if (a === '--keep') o.keep = true;
+    else if (!k) throw new Error(`unknown argument ${a}`);
+    else if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${a} needs a value`);
+    else if (k === 'hide') o.hide.push(argv[++i]);
+    else o[k] = k === 'runs' || k === 'maxCostUsd' ? Number(argv[++i]) : argv[++i];
+  }
+  return o;
+}
+
 async function main(argv) {
-  const flag = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-  const num = name => (flag(name) === undefined ? undefined : Number(flag(name)));
-  const usage = 'usage: node run-eval.mjs <caseDir> --skill <skillDir> [--collection <dir>] [--hide <dir>] [--agent <id>]\n'
-    + '         [--model <id>] [--judge-model <id>] [--runs N] [--max-cost-usd N] [--out <file.json>] [--keep]\n'
-    + 'Runs the case with the skill and without it; prints { score, without, delta, fired, errors, ... } as JSON.';
-  if (argv.includes('--help')) return console.log(usage);
-  const caseDir = argv[0];
-  if (!caseDir || caseDir.startsWith('--') || !flag('--skill')) { console.error(usage); process.exitCode = 1; return; }
-  const result = await runCase(caseDir, {
-    skill: flag('--skill'), collection: flag('--collection'), agent: flag('--agent'), model: flag('--model') ?? null,
-    judgeModel: flag('--judge-model') ?? null, runs: num('--runs'), maxCostUsd: num('--max-cost-usd') ?? null, keep: argv.includes('--keep'), hide: flag('--hide') ? [flag('--hide')] : [],
-  });
+  if (argv.includes('--help')) return console.log(USAGE);
+  if (!argv[0] || argv[0].startsWith('--') || !argv.includes('--skill')) { console.error(USAGE); process.exitCode = 1; return; }
+  let parsed; try { parsed = parseArgs(argv); } catch (err) { console.error(`run-eval: ${err.message}\n${USAGE}`); process.exitCode = 1; return; }
+  const { caseDir, out, ...options } = parsed;
+  const result = await runCase(caseDir, options);
   const json = JSON.stringify(result, null, 1);
-  if (flag('--out')) writeFileSync(flag('--out'), json + '\n');
+  if (out) writeFileSync(out, json + '\n');
   console.log(json);
   if (result.errors.length) process.exitCode = 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   main(process.argv.slice(2)).catch(err => { console.error(`run-eval: ${err.message}`); process.exitCode = 1; });
 }

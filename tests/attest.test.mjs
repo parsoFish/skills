@@ -2,15 +2,18 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, primary, entryId, skills, cases, snapshot, caseKey, readEvidence, writeEvidence, verdict, verifyEvidence, releaseReasons, verify } from '../scripts/attest.mjs';
+import { loadConfig, primary, entryId, skills, cases, snapshot, caseKey, readEvidence, writeEvidence, verdict, verifyEvidence, releaseReasons, strictest, verify } from '../scripts/attest.mjs';
 
 const CONFIG = { threshold: 0.8, minDelta: 0.25, maxCostUsd: 3, jobs: 2, judgeModel: 'judge', matrix: [{ agent: 'a', model: 'm1', primary: true }, { agent: 'a', model: 'm2' }] };
 const ID = 'a/m1';
-const PASS = { score: 1, without: 0, delta: 1, fired: true, nearMiss: false, errors: [] };
+/** A record as the runner writes it for the scratch case: its numbers follow from its grader rows. */
+const rec = (score, without) => ({ score, without, delta: Math.round((score - without) * 1e4) / 1e4, fired: true, nearMiss: false, errors: [], graders: [{ name: 'fired', type: 'fired', with: 1, without: null }, { name: 'stamped', type: 'regex', with: score, without }] });
+const PASS = rec(1, 0);
+const OUT = { score: 1, without: null, delta: null, fired: false, nearMiss: true, errors: [], graders: [{ name: 'out', type: 'not_fired', with: 1, without: null }] };
 const made = [];
 after(() => made.forEach(d => rmSync(d, { recursive: true, force: true })));
 
@@ -28,7 +31,8 @@ function repo() {
   write('skills/eval-authoring/scripts/run-eval.mjs', '// runner\n');
   write('skills/eval-authoring/scripts/run-eval.test.mjs', '// runner test\n');
   write('evals/demo/does-it/prompt.md', 'Stamp the project.\n');
-  write('evals/demo/does-it/graders/fired.md', '---\ntype: tool_used\ntool: Skill\n---\nfired\n');
+  write('evals/demo/does-it/graders/fired.md', '---\ntype: fired\n---\nfired\n');
+  write('evals/demo/does-it/graders/stamped.md', '---\ntype: regex\npattern: "stamped"\n---\nthe stamp is there\n');
   write('evals/demo/stays-out/prompt.md', 'Paint the fence.\n');
   write('evals/demo/stays-out/graders/out.md', '---\ntype: not_fired\n---\nnot its job\n');
   git('add', '-A'); git('commit', '-qm', 'base'); git('tag', 'base');
@@ -36,7 +40,7 @@ function repo() {
     const snap = snapshot(root);
     writeEvidence(root, 'demo', { ...readEvidence(root, 'demo'), [id]: {
       'does-it': { ...PASS, key: caseKey(snap, 'demo', 'does-it'), ...overrides['does-it'] },
-      'stays-out': { ...PASS, nearMiss: true, without: null, delta: null, fired: false, key: caseKey(snap, 'demo', 'stays-out'), ...overrides['stays-out'] },
+      'stays-out': { ...OUT, key: caseKey(snap, 'demo', 'stays-out'), ...overrides['stays-out'] },
     } });
   };
   return { root, git, write, attest };
@@ -49,6 +53,8 @@ test('loadConfig refuses a missing key and anything but exactly one primary', ()
   assert.throws(() => loadConfig(root), /missing: minDelta/);
   write('gate.config.json', JSON.stringify({ ...CONFIG, matrix: [{ agent: 'a', model: 'm1' }] }));
   assert.throws(() => loadConfig(root), /exactly one entry marked primary/);
+  write('gate.config.json', JSON.stringify({ ...CONFIG, matrix: [{ agent: 'a', model: 'm1', primary: true }, { agent: 'a', model: 'm2', primary: true }] }));
+  assert.throws(() => loadConfig(root), /exactly one entry marked primary/, 'two models cannot both decide a merge');
 });
 
 test('skills and cases are read from the tree; a folder without SKILL.md or prompt.md is neither', () => {
@@ -100,13 +106,28 @@ test('verifyEvidence names every way a tree is not attested', () => {
   attest();
   assert.deepEqual(verifyEvidence(root, CONFIG), []);
   assert.deepEqual(verifyEvidence(root, CONFIG, 'a/m2'), ['no evidence: demo/does-it', 'no evidence: demo/stays-out'], 'another model has its own evidence');
-  attest(ID, { 'does-it': { delta: 0.1 }, 'stays-out': { score: 0 } });
+  attest(ID, { 'does-it': rec(1, 0.9), 'stays-out': { score: 0, graders: [{ ...OUT.graders[0], with: 0 }] } });
   assert.deepEqual(verifyEvidence(root, CONFIG), ['case failed: demo/does-it — delta 0.1 < 0.25', 'case failed: demo/stays-out — near-miss score 0 < 1: the skill loaded on a request it must leave alone, or the request was not served']);
   attest();
   write('skills/demo/SKILL.md', '---\nname: demo\ndescription: Edited after the gate ran.\n---\n# Demo\n');
   assert.deepEqual(verifyEvidence(root, CONFIG), ['stale evidence: demo/does-it', 'stale evidence: demo/stays-out']);
   write('skills/bare/SKILL.md', '---\nname: bare\n---\n# Bare\n');
   assert.ok(verifyEvidence(root, CONFIG).includes('no cases: bare'));
+});
+
+test('verifyEvidence: a record must agree with its case and with its own grader rows', () => {
+  const { root, write, attest } = repo();
+  const why = overrides => { attest(ID, overrides); return verifyEvidence(root, CONFIG).join('\n'); };
+  assert.equal(why({}), '');
+  assert.match(why({ 'does-it': { ...rec(1, 1), fired: false, nearMiss: true } }), /evidence does not match its case: demo\/does-it — recorded as a near-miss/, 'one flipped word must not pass a case that proved nothing');
+  assert.match(why({ 'stays-out': { ...OUT, nearMiss: false } }), /demo\/stays-out — recorded as an outcome case/);
+  assert.match(why({ 'does-it': { ...PASS, graders: [] } }), /demo\/does-it — its grader rows are not the case's graders/);
+  assert.match(why({ 'does-it': { ...rec(0.2, 0), score: 1, delta: 1 } }), /demo\/does-it — score 1 is not what its grader rows add up to \(0\.2\)/);
+  assert.match(why({ 'does-it': { ...rec(1, 0.9), without: 0, delta: 1 } }), /demo\/does-it — without 0 is not what its grader rows add up to \(0\.9\)/);
+  assert.match(why({ 'does-it': { ...PASS, delta: 0.5 } }), /demo\/does-it — delta 0\.5 is not score minus without/);
+  attest();
+  write('evals/demo/does-it/graders/stamped.md', '---\ntype: regexp\n---\n');
+  assert.match(verifyEvidence(root, CONFIG).join('\n'), /case cannot be read: demo\/does-it — .*unsupported grader type/);
 });
 
 test('evidence files are written sorted, so two runs in a different order produce the same bytes', () => {
@@ -124,6 +145,8 @@ test('releaseReasons: a skill change needs a version bump and a changelog line, 
   assert.deepEqual(releaseReasons(root, 'base'), ['version not bumped', 'changelog not updated']);
   write('package.json', '{ "version": "0.1.1" }');
   assert.deepEqual(releaseReasons(root, 'base'), ['changelog not updated']);
+  write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n## 0.1.1 — 2026-12-31\n\n## 0.1.0\n- first\n');
+  assert.deepEqual(releaseReasons(root, 'base'), ['changelog not updated'], 'a new heading with nothing under it says nothing');
   write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n- fix(demo): changed\n\n## 0.1.0\n- first\n');
   assert.deepEqual(releaseReasons(root, 'base'), []);
   git('add', '-A'); git('commit', '-qm', 'change');
@@ -132,6 +155,41 @@ test('releaseReasons: a skill change needs a version bump and a changelog line, 
   git('tag', 'base2');
   assert.deepEqual(releaseReasons(root, 'base2'), ['version not bumped', 'changelog not updated'], 'an untracked new skill counts');
   assert.deepEqual(releaseReasons(root, 'no-such-ref'), [], 'no base to compare against: nothing to say');
+});
+
+test('strictest: the change being judged cannot relax the pass rule or move the primary model', () => {
+  const { root, write, git, attest } = repo();
+  assert.deepEqual(strictest(root, CONFIG, 'base'), CONFIG, 'an unchanged config is itself');
+  const lax = { ...CONFIG, threshold: 0, minDelta: 0, matrix: [{ agent: 'a', model: 'm1' }, { agent: 'a', model: 'm2', primary: true }] };
+  write('gate.config.json', JSON.stringify(lax));
+  const applied = strictest(root, loadConfig(root), 'base');
+  assert.deepEqual([applied.threshold, applied.minDelta, entryId(primary(applied))], [0.8, 0.25, ID], 'the base commit\'s thresholds and primary still apply');
+  attest(ID, { 'does-it': rec(1, 1) });
+  assert.deepEqual(verify(root, { base: 'base' }).reasons, ['case failed: demo/does-it — delta 0 < 0.25'], 'zero-delta evidence stays red however the config is edited beside it');
+  write('gate.config.json', JSON.stringify({ ...CONFIG, threshold: 0.9, minDelta: 0.5 }));
+  assert.deepEqual([strictest(root, loadConfig(root), 'base').threshold, strictest(root, loadConfig(root), 'base').minDelta], [0.9, 0.5], 'tightening applies at once');
+  git('add', '-A'); git('commit', '-qm', 'config'); git('tag', 'tight');
+  assert.equal(strictest(root, loadConfig(root), 'tight').threshold, 0.9, 'once merged, the new config is the base');
+  write('gate.config.json', JSON.stringify(CONFIG));
+  git('rm', '-q', '--cached', 'gate.config.json'); git('commit', '-qm', 'no config at the base'); git('tag', 'bare');
+  assert.deepEqual(strictest(root, CONFIG, 'bare'), CONFIG, 'a base without a config has nothing to hold on to');
+  assert.deepEqual(strictest(root, CONFIG, 'no-such-ref'), CONFIG);
+});
+
+test('the CLI exits 1 on a tree that is not attested and 0 on one that is: CI reads nothing else', () => {
+  const { root, attest } = repo();
+  for (const rel of ['scripts/attest.mjs', 'skills/eval-authoring/scripts/run-eval.mjs', 'skills/eval-authoring/scripts/adapters.mjs']) cpSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), join(root, rel));
+  const cli = () => spawnSync(process.execPath, [join(root, 'scripts/attest.mjs'), 'verify', '--base', 'base'], { encoding: 'utf8' });
+  const red = cli();
+  assert.equal(red.status, 1);
+  assert.match(red.stdout, /^attest: NOT verified \(\d+ reasons\)/);
+  attest();
+  // the copied runner is new content under skills/: the release reasons apply, the evidence ones do not
+  assert.deepEqual(cli().stderr.trim().split('\n'), ['attest: version not bumped', 'attest: changelog not updated']);
+  spawnSync('git', ['add', '-A'], { cwd: root }); spawnSync('git', ['commit', '-qm', 'runner'], { cwd: root }); spawnSync('git', ['tag', '-f', 'base'], { cwd: root });
+  attest();
+  const green = cli();
+  assert.deepEqual([green.status, green.stdout.trim()], [0, 'attest: verified']);
 });
 
 test('verify joins both checks; the CLI rejects anything but `verify`', () => {
