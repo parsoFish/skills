@@ -10,8 +10,8 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 65020,
-    "repo/harness": 333105,
+    "repo/cases": 65144,
+    "repo/harness": 333511,
     "repo/maxScript": 19380,
     "skill/architecture/always": 251,
     "skill/architecture/demand": 0,
@@ -23,11 +23,11 @@
     "skill/eval-authoring/disk": 22603,
     "skill/eval-authoring/files": 4,
     "skill/eval-authoring/trigger": 3510,
-    "skill/kb-compass/always": 218,
+    "skill/kb-compass/always": 188,
     "skill/kb-compass/demand": 0,
-    "skill/kb-compass/disk": 16858,
+    "skill/kb-compass/disk": 17104,
     "skill/kb-compass/files": 5,
-    "skill/kb-compass/trigger": 2422,
+    "skill/kb-compass/trigger": 2319,
     "skill/redesign/always": 229,
     "skill/redesign/demand": 0,
     "skill/redesign/disk": 0,
@@ -95,6 +95,16 @@
         "skill/kb-compass/disk": [null, 16858],
         "skill/kb-compass/files": [null, 5],
         "skill/kb-compass/trigger": [null, 2422]
+      }
+    },
+    {
+      "when": "2027-01-01",
+      "who": "parsoFish",
+      "why": "review fixes to kb-compass: five checker gaps, each with its test, and a near-miss case that shares the skill's words; no budget changed",
+      "raised": {
+        "repo/cases": [65020, 65144],
+        "repo/harness": [333105, 333511],
+        "skill/kb-compass/disk": [16858, 17104]
       }
     }
   ]
