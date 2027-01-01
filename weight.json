@@ -10,7 +10,7 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 65144,
+    "repo/cases": 65142,
     "repo/harness": 333511,
     "repo/maxScript": 19380,
     "skill/architecture/always": 251,
