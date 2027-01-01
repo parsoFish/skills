@@ -4,6 +4,9 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 
 ## Unreleased
 
+## 0.4.0 — 2027-01-01
+- feat(kb-compass): new skill. Records a fact in a repository's notes with a footnote quoting the exact words of the file that decides it, and one script finds the page that covers a topic and reports every quote whose source has changed, moved or gone.
+
 ## 0.3.0 — 2026-12-31
 - feat!: the plugin marketplace channel is removed; one command now installs every skill for every agent on a machine: `npx skills add parsoFish/skills -g -y`. An install made through the marketplace stops updating: run `claude plugin uninstall parso-skills@parso-skills`, then that command.
 - feat!: a skill ships no test files (they were 38% of every installed byte). What a user installs fell from 691,703 bytes in 106 files to 71,819 bytes in 16.
