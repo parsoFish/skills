@@ -23,3 +23,5 @@
 | 2026-12-31 | 2364406 | redesign+skill-dev | 6 cases | $1.89 | 9.9 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | SPEND CAP $12: 2 not measured |
 | 2026-12-31 | 2364406 | skill-dev | 2 cases | $3.92 | 10.8 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 1 reason(s), 12/13 pass |
 | 2026-12-31 | 40ab8bd | skill-dev | 1 cases | $2.11 | 10.8 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | PASS |
+| 2027-01-01 | 4847911 | kb-compass | 3 cases | $0.58 | 1.4 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 2 reason(s), 1/3 pass |
+| 2027-01-01 | 73ee825 | kb-compass | 2 cases | $0.12 | 0.4 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | PASS |

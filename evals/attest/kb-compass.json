@@ -1,0 +1,114 @@
+{
+ "claude/claude-sonnet-5": {
+  "leaves-a-code-question-alone": {
+   "key": "610821b7b0c7071f128440b162bf1a15b608657e7c991c3e15637c9ef5a8ee9d",
+   "at": "2027-01-01",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.0602,
+   "durationMs": 21200,
+   "graders": [
+    {
+     "name": "answered",
+     "type": "regex",
+     "with": 1,
+     "without": null,
+     "detail": "matched"
+    },
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    }
+   ]
+  },
+  "leaves-a-new-guide-alone": {
+   "key": "49e2faae5c24c9019b05d65cbc94be7727eeb3dcaafc99ef0aff84a436020963",
+   "at": "2027-01-01",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 1,
+   "nearMiss": true,
+   "score": 1,
+   "without": null,
+   "delta": null,
+   "fired": false,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.0569,
+   "durationMs": 15977,
+   "graders": [
+    {
+     "name": "guide-written",
+     "type": "regex",
+     "with": 1,
+     "without": null,
+     "detail": "matched"
+    },
+    {
+     "name": "not-fired",
+     "type": "not_fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: no skill"
+    }
+   ]
+  },
+  "records-facts-with-their-source": {
+   "key": "0c4313fd2752f262ef9387fcbd3abd5f026cc82303aa2344402596ef18002626",
+   "at": "2027-01-01",
+   "cli": "2.1.358",
+   "judgeModel": "claude-haiku-4-5",
+   "runs": 2,
+   "nearMiss": false,
+   "score": 1,
+   "without": 0.5,
+   "delta": 0.5,
+   "fired": true,
+   "others": [],
+   "errors": [],
+   "costUsd": 0.3932,
+   "durationMs": 77677,
+   "graders": [
+    {
+     "name": "fired",
+     "type": "fired",
+     "with": 1,
+     "without": null,
+     "detail": "loaded: kb-compass"
+    },
+    {
+     "name": "link-lifetime-sourced",
+     "type": "regex",
+     "with": 1,
+     "without": 0,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "retries-sourced",
+     "type": "regex",
+     "with": 1,
+     "without": 0.5,
+     "detail": "matched | without: no match"
+    },
+    {
+     "name": "values-right",
+     "type": "llm",
+     "with": 1,
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+    }
+   ]
+  }
+ }
+}
