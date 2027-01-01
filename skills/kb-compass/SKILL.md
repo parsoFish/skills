@@ -1,6 +1,6 @@
 ---
 name: kb-compass
-description: Ties each fact in a knowledge base to the exact words that prove it, so a later change to the source shows. Use when asked to record a fact, an answer or a decision in the notes, the docs or a knowledge base.
+description: Ties each fact in a knowledge base to the exact words that prove it, so a later change to the source shows. Use when asked to record a fact or an answer in the notes or the docs.
 license: MIT
 ---
 
@@ -41,9 +41,7 @@ fact you touched is backed. For each line it prints:
 
 - `CHANGED`: read the source. Same meaning in new words: update the quote. New meaning: the fact is
   out of date.
-- `MOVED`: point the footnote at the new path.
 - `GONE`: look for what replaced the source; if nothing did, the fact is unproven.
-- `UNREADABLE`: rewrite the footnote in the form above.
 
 Reply with each fact recorded, any old value it replaced, and each one left unproven. Say that
 `check` finds the next change, and give the command.

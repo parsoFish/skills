@@ -37,19 +37,21 @@ test('check: a longer number, a decimal or a longer word is not the quoted one',
   for (const [words, source] of [['limit: 10', 'limit: 10.'], ['a  b', 'a\n   b'], ['f(x)', 'return f(x);'], ['$5 per user', 'It is $5 per user, monthly']]) {
     assert.equal(base(t, { 'n.md': note('s.py', words), 's.py': source }).facts()[0].status, 'backed', `${words} in ${source}`);
   }
+  assert.deepEqual(Object.values(base(t, { 'n.md': note('s.yml', 't: 30'), 's.yml': 'a:\n t: 30\nb:\n t: 30' }).facts()[0]).slice(-2), ['unreadable', 'those words are there more than once: quote more']);
 });
 
 test('check: a renamed file is found by the quoted words, however short, unless two files hold them', t => {
-  const { at, facts, write } = base(t, { 'n.md': note('conf/mail.yml', 'workers: 14'), 'conf/mail.yml': 'workers: 14\n', 'conf/b.yml': 'workers: 3\n' });
+  const { at, facts, kb, write } = base(t, { 'n.md': note('conf/mail.yml', 'workers: 14'), 'conf/mail.yml': 'workers: 14\n', 'conf/b.yml': 'workers: 3\n' });
   renameSync(at('conf/mail.yml'), at('conf/post.yml'));
   assert.deepEqual([facts()[0].status, facts()[0].detail], ['moved', 'the file is gone; the same words are in conf/post.yml']);
+  assert.equal(JSON.parse(kb('find', 'fact', '--json').stdout)[0].label, 'CHANGED');
   write('conf/b.yml', 'workers: 14\n');
   assert.equal(facts()[0].status, 'gone');
 });
 
 test('check: an ordinary footnote is left alone and a malformed quote is reported', t => {
-  const text = 'One.[^1] Two.[^2] Three.[^3] Four.[^4]\n\n[^1]: See https://example.com "the site"\n[^2]: Ask the platform team.\n[^3]: conf.yml "max_mb: 20\n[^4]: See the guide "quick start"\n';
-  assert.deepEqual(base(t, { 'n.md': text, 'conf.yml': 'max_mb: 20' }).facts().map(f => [f.line, f.status]), [[5, 'unreadable']]);
+  const text = 'One.[^1] Two.[^2] Three.[^3] Four.[^4]\n\n[^1]: See https://example.com "the site"\n[^2]: Ask the platform team.\n[^3]: conf.yml "max_mb: 20\n[^4]: See the guide "quick start"\n[^5]: https://a.io/b.md "c"\n```\n[^6]: gone.yml "x: 1"\n```\n[^7]: conf.yml \'max_mb: 20\'\n';
+  assert.deepEqual(base(t, { 'n.md': text, 'conf.yml': 'max_mb: 20' }).facts().map(f => [f.line, f.status]), [[5, 'unreadable'], [11, 'unreadable']]);
 });
 
 test('check: another folder is quoted by the name kb.json gives it, and only then', t => {

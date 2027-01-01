@@ -3,13 +3,13 @@ import { existsSync } from 'node:fs';
 import { posix } from 'node:path';
 import { files, inside, read, squash } from './pages.mjs';
 
-const NOTE = /^\[\^([^\]]+)\]:[ \t]*(.+?)[ \t]*$/gm;
+const NOTE = /^\[\^([^\]]+)\]:[ \t]*(?!\w+:\/\/)(.+?)[ \t]*$/gm;
 const QUOTE = /^(?:([\w.-]{2,}):)?([^\s:"“][^"“]*?)\s+["“](.+)["”]$/;
 
-/** Exact words on whole-word edges: "DELAY = 0" is not in "DELAY = 0.5", nor "100" in "$1,100". */
+/** How often the exact words are there, on whole-word edges: "DELAY = 0" is not in "DELAY = 0.5", nor "100" in "$1,100". */
 function holds(text, quote) {
   const start = /^[\w]/.test(quote) ? '(?<![\\w]|\\d[.,])' : '', end = /\w$/.test(quote) ? '(?!\\w|[.,]\\d)' : '';
-  return new RegExp(start + quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + end).test(text);
+  return text.split(new RegExp(start + quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + end)).length - 1;
 }
 
 /** The line of a text most like a quote, by the words they share, or null when none is close. */
@@ -27,11 +27,12 @@ function nearest(text, quote) {
 /** One row per quoted fact in a document: { page, line, claim, evidence, status, detail }.
  * status: backed, moved (same words, one other file), changed, gone, unreadable. */
 export function verify(page, text, from) {
+  text = text.replace(/^(```|~~~)[^]*?^\1/gm, f => f.replace(/^/gm, ' ')); // a fenced footnote is an example
   const body = text.replace(NOTE, ''), rows = [];
   for (const m of text.matchAll(NOTE)) {
     const q = m[2].match(QUOTE);
     if (!q || q[2].includes('://') || (/\s/.test(q[2]) && !/\.\w+$/.test(q[2]))) { // a plain footnote is not evidence; one that opens like a quoted file and is malformed is a mistake
-      if (/^\S+\.\w{1,5}\s+["“]/.test(m[2])) rows.push(row('unreadable', 'write it as path "exact words"'));
+      if (/^\S+\.\w{1,5}\s+["“']/.test(m[2])) rows.push(row('unreadable', 'write it as path "exact words"'));
       continue;
     }
     rows.push(row(...judge(q, from)));
@@ -55,7 +56,8 @@ function judge([, name = '', path, words], from) {
     const kept = same.length === 1 ? same : same.filter(f => posix.basename(f) === posix.basename(path));
     return kept.length === 1 ? ['moved', `the file is gone; the same words are in ${name ? `${name}:` : ''}${kept[0]}`] : ['gone', 'the file is gone'];
   }
-  if (holds(squash(text), quote)) return ['backed'];
+  const times = holds(squash(text), quote);
+  if (times) return times > 1 ? ['unreadable', 'those words are there more than once: quote more'] : ['backed'];
   const now = nearest(text, quote);
   return ['changed', now ? `now reads: ${now}` : 'those words are no longer there'];
 }

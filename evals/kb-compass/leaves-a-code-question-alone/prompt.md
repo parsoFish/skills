@@ -3,4 +3,4 @@ max_turns: 20
 timeout_seconds: 300
 ---
 
-What happens when a webhook delivery fails in this service? Walk me through it.
+Do the notes say what happens when a webhook delivery fails? Walk me through it.

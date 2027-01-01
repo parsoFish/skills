@@ -60,7 +60,7 @@ function find({ words, root, limit, json }) {
     const id = r.name ? `${r.name}:${r.path}` : r.path;
     if (listed.has(id)) continue;
     listed.add(id);
-    const facts = r.name ? [] : verify(r.path, r.text, from), bad = facts.filter(f => !['backed', 'moved'].includes(f.status));
+    const facts = r.name ? [] : verify(r.path, r.text, from), bad = facts.filter(f => f.status !== 'backed');
     if (!age.has(r.name)) age.set(r.name, changed(from.get(r.name)));
     const days = Math.max(0, Math.floor((Date.now() - age.get(r.name)(r.path)) / DAY));
     const label = bad.length ? 'CHANGED' : facts.length ? 'BACKED' : 'UNCHECKED';
