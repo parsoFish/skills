@@ -11,7 +11,7 @@
   },
   "baseline": {
     "repo/cases": 65142,
-    "repo/harness": 335502,
+    "repo/harness": 335538,
     "repo/maxScript": 19465,
     "skill/architecture/always": 251,
     "skill/architecture/demand": 0,
@@ -116,6 +116,14 @@
         "repo/maxScript": [19380, 19465],
         "skill/eval-authoring/demand": [5026, 5082],
         "skill/eval-authoring/disk": [22603, 22688]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "gate.config.json hides the installed skill copies of a cloud session (/root/.claude/skills) from measured runs: one line; no budget changed",
+      "raised": {
+        "repo/harness": [335502, 335538]
       }
     }
   ]
