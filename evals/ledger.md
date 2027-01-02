@@ -25,3 +25,4 @@
 | 2026-12-31 | 40ab8bd | skill-dev | 1 cases | $2.11 | 10.8 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | PASS |
 | 2027-01-01 | 4847911 | kb-compass | 3 cases | $0.58 | 1.4 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 2 reason(s), 1/3 pass |
 | 2027-01-01 | 73ee825 | kb-compass | 2 cases | $0.12 | 0.4 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | PASS |
+| 2027-01-02 | 28c9717 | architecture+eval-authoring+kb-compass+redesign+skill-dev | 16 cases | $9.60 | 22.7 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 2 reason(s), 14/16 pass |

@@ -88,8 +88,8 @@
  },
  "claude/claude-sonnet-5": {
   "leaves-unit-tests-alone": {
-   "key": "4b6f901552597520578608cab9a8f09c65072878c0c5773baa0044175c1594ce",
-   "at": "2026-12-31",
+   "key": "e56fa1af878985d22c9f9e7a47a18405ce3d3d6ffecd76b3f1468ad0d131893c",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -100,8 +100,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.0406,
-   "durationMs": 8954,
+   "costUsd": 0.041,
+   "durationMs": 7428,
    "graders": [
     {
      "name": "not-fired",
@@ -120,27 +120,27 @@
    ]
   },
   "writes-cases-for-an-untested-skill": {
-   "key": "320da6e93f6edad07727bd32a82e6654f34eab267c7a71470d8595b30734faf3",
-   "at": "2026-12-31",
+   "key": "112a75e7af4344947a9499cbc48a18b3c83902522e700740301f8fb8c21af6ca",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
    "nearMiss": false,
    "score": 1,
-   "without": 0.1667,
-   "delta": 0.8333,
+   "without": 1,
+   "delta": 0,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.5316,
-   "durationMs": 105193,
+   "costUsd": 0.6746,
+   "durationMs": 169156,
    "graders": [
     {
      "name": "fire-indicator-written",
      "type": "regex",
      "with": 1,
-     "without": 0,
-     "detail": "matched | without: evals/changelog-line/adds-one-line/graders/fired.md missing"
+     "without": 1,
+     "detail": "matched | without: matched"
     },
     {
      "name": "fired",
@@ -153,15 +153,15 @@
      "name": "fixture-is-hermetic",
      "type": "llm",
      "with": 1,
-     "without": 0,
-     "detail": "judge PASS PASS PASS | without: evals/changelog-line/adds-one-line/fixture.sh missing"
+     "without": 1,
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
     },
     {
      "name": "near-miss-written",
      "type": "regex",
      "with": 1,
-     "without": 0,
-     "detail": "matched | without: evals/changelog-line/drafts-release-notes/graders/not-fired.md missing"
+     "without": 1,
+     "detail": "matched | without: matched"
     },
     {
      "name": "prompt-is-a-request",

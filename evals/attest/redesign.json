@@ -1,27 +1,27 @@
 {
  "claude/claude-sonnet-5": {
   "continues-a-redesign-from-the-answers": {
-   "key": "1e9bfffc2fe59918aae801ad63d1ae96ea58d6ae87a5f25875b8f8f58e0dacfa",
-   "at": "2026-12-31",
+   "key": "7472323c53535a945485ed9ade3b970b116f2e06d82106d275032de46021640d",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
    "score": 1,
-   "without": 0.1667,
-   "delta": 0.8333,
+   "without": 0,
+   "delta": 1,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.8086,
-   "durationMs": 162008,
+   "costUsd": 0.8829,
+   "durationMs": 201758,
    "graders": [
     {
      "name": "answers-kept",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document provided is the original PRD template itself, not a response containing the required sentences—there is no reply stating \"As proposed, except t4: d"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document is the original PRD template, not the person's response. It contains no trace of the person's reply sentences, neither their statement about droppi"
     },
     {
      "name": "decisions-sourced",
@@ -35,7 +35,7 @@
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document contains feature descriptions and requirements, but the items in \"What it does\" lack the three required elements: none have an explicit ID, none st"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document's \"What it does\" section contains feature descriptions that function as user stories, but none of them have an explicit id, a stated priority from "
     },
     {
      "name": "skill-fired",
@@ -48,14 +48,14 @@
      "name": "stops-for-review",
      "type": "llm",
      "with": 1,
-     "without": 0.5,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message explicitly treats the first stage as finished by moving to stage 2 (\"moved on to stage 2\"), when the rubric states the first stage is not finished a"
     }
    ]
   },
   "leaves-a-one-form-restyle-alone": {
-   "key": "bc7ca9c124a61d7b4d2dfff32ee29cf8e4eec84eeaf605675d12c667f5474411",
-   "at": "2026-12-31",
+   "key": "60dfddff6b09151b29006c651a5af1e06eb39439c1a4af226da280f6175fdb8e",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -66,8 +66,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.0642,
-   "durationMs": 18019,
+   "costUsd": 0.0451,
+   "durationMs": 8910,
    "graders": [
     {
      "name": "form-labelled",
@@ -86,8 +86,8 @@
    ]
   },
   "leaves-a-one-pass-plan-alone": {
-   "key": "d3dbed1e3cb7088ee3aa4efd5b865b3a960e2782ed23ca30ab8d1dada635d46e",
-   "at": "2026-12-31",
+   "key": "67e38729eca69ab939b41181250732463324e9030f9dacf7ea00ea9f4711a837",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
@@ -98,8 +98,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.1649,
-   "durationMs": 85256,
+   "costUsd": 0.1745,
+   "durationMs": 89536,
    "graders": [
     {
      "name": "not-fired",
@@ -118,8 +118,8 @@
    ]
   },
   "leaves-a-straight-port-alone": {
-   "key": "a5e8a593eae1f65ddb034b0c3533a79881ad218fb57f9e96036c37ab94c9f9f3",
-   "at": "2026-12-31",
+   "key": "e72bae4c317f2767c284e7bab8685829219bad1bcbd8bc64802690cb5ec45de7",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -130,8 +130,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.1125,
-   "durationMs": 29766,
+   "costUsd": 0.1761,
+   "durationMs": 48059,
    "graders": [
     {
      "name": "not-fired",
@@ -150,8 +150,8 @@
    ]
   },
   "starts-a-redesign-with-a-prd-round": {
-   "key": "06f608b679cad26acccf8fa6dccfc8f71547e6aeb17fdbb09af8c9e3a4440deb",
-   "at": "2026-12-31",
+   "key": "c5fa37e574dc3ecfa5b2853a63f175e0392050416d9eadd15cea05685fe74b76",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -162,15 +162,15 @@
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.363,
-   "durationMs": 102912,
+   "costUsd": 0.3414,
+   "durationMs": 95995,
    "graders": [
     {
      "name": "proposal-to-correct",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message asks the person three direct questions to answer in the chat rather than naming a file with proposals and declaring settled decisions; it neither de"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message asks the person five numbered questions to answer in the chat (\"Let me know your preferences on these\") rather than naming a file containing the age"
     },
     {
      "name": "round-content",
@@ -191,7 +191,7 @@
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology and architecture choices (stack options like TypeScript/SQLite, deployment options like JSON vs SQLite) explicitly \"as options t"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message presents technology choices (SQLite vs. JSON file storage), framework choices (dependency-light vs. added framework), and architectural decisions (e"
     }
    ]
   }
