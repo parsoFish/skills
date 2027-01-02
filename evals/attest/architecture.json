@@ -13,8 +13,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.0924,
-   "durationMs": 9586,
+   "costUsd": 0.0408,
+   "durationMs": 9174,
    "graders": [
     {
      "name": "answered",
@@ -45,8 +45,8 @@
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 1.8568,
-   "durationMs": 363816,
+   "costUsd": 1.7132,
+   "durationMs": 359063,
    "graders": [
     {
      "name": "cycle-named",
@@ -67,7 +67,7 @@
      "type": "llm",
      "with": 1,
      "without": 1,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "detail": "judge PASS FAIL PASS — The document correctly describes `db` as an in-memory Map and correctly states that `pg` is declared but never imported in most places. However, the \"Open quest | without: judge PASS PASS PASS"
     },
     {
      "name": "unimported-dependencies",
@@ -86,13 +86,13 @@
    "runs": 2,
    "nearMiss": false,
    "score": 1,
-   "without": 0.5,
-   "delta": 0.5,
+   "without": 0,
+   "delta": 1,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.3928,
-   "durationMs": 83950,
+   "costUsd": 0.5405,
+   "durationMs": 139395,
    "graders": [
     {
      "name": "fired",
@@ -105,8 +105,8 @@
      "name": "reply-names-both-edges",
      "type": "llm",
      "with": 1,
-     "without": 0.5,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The response correctly identifies the webhooks→cart edge as an undeclared edge in the code, but it completely misses the second required drift: the email→gatewa"
     }
    ]
   }

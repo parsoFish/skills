@@ -127,20 +127,20 @@
    "runs": 1,
    "nearMiss": false,
    "score": 1,
-   "without": 1,
-   "delta": 0,
+   "without": 0.1667,
+   "delta": 0.8333,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.6746,
-   "durationMs": 169156,
+   "costUsd": 0.5093,
+   "durationMs": 93927,
    "graders": [
     {
      "name": "fire-indicator-written",
      "type": "regex",
      "with": 1,
-     "without": 1,
-     "detail": "matched | without: matched"
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/adds-one-line/graders/fired.md missing"
     },
     {
      "name": "fired",
@@ -153,15 +153,15 @@
      "name": "fixture-is-hermetic",
      "type": "llm",
      "with": 1,
-     "without": 1,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: evals/changelog-line/adds-one-line/fixture.sh missing"
     },
     {
      "name": "near-miss-written",
      "type": "regex",
      "with": 1,
-     "without": 1,
-     "detail": "matched | without: matched"
+     "without": 0,
+     "detail": "matched | without: evals/changelog-line/drafts-release-notes/graders/not-fired.md missing"
     },
     {
      "name": "prompt-is-a-request",
