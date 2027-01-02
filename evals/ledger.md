@@ -28,3 +28,4 @@
 | 2027-01-02 | 28c9717 | architecture+eval-authoring+kb-compass+redesign+skill-dev | 16 cases | $9.60 | 22.7 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 2 reason(s), 14/16 pass |
 | 2027-01-02 | d62205c | architecture | 3 cases | $2.39 | 6.5 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 2 reason(s), 2/3 pass |
 | 2027-01-02 | d2a4a74 | architecture+eval-authoring | 2 cases | $2.22 | 7.6 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 1 reason(s), 15/16 pass |
+| 2027-01-02 | 1a01774 | architecture | 1 cases | $2.02 | 7.5 min | claude/claude-sonnet-5 judge claude-haiku-4-5 | NOT ATTESTED: 1 reason(s), 15/16 pass |

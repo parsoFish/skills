@@ -33,27 +33,27 @@
    ]
   },
   "documents-a-typescript-service": {
-   "key": "c0416afd2dad45b4e896a01e47533987aae38bd5fa2662f01e24a3ddc3416d71",
+   "key": "47d5ab936b105f0284758cb2c78d56e11e7b9e5e93206d89f69a4ed90da884ca",
    "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
    "score": 1,
-   "without": 1,
-   "delta": 0,
+   "without": 0.8333,
+   "delta": 0.1667,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 1.7132,
-   "durationMs": 359063,
+   "costUsd": 2.0238,
+   "durationMs": 452015,
    "graders": [
     {
      "name": "cycle-named",
      "type": "llm",
      "with": 1,
-     "without": 1,
-     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
+     "without": 0.5,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document explicitly states \"**Acyclic**: there are no real circular imports at runtime,\" which directly contradicts the rubric's requirement that it report "
     },
     {
      "name": "fired",
@@ -67,7 +67,7 @@
      "type": "llm",
      "with": 1,
      "without": 1,
-     "detail": "judge PASS FAIL PASS — The document correctly describes `db` as an in-memory Map and correctly states that `pg` is declared but never imported in most places. However, the \"Open quest | without: judge PASS PASS PASS"
+     "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
     },
     {
      "name": "unimported-dependencies",
