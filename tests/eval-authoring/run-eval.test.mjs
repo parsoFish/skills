@@ -20,7 +20,8 @@ const write = (rel, text) => { const p = join(tmp, rel); mkdirSync(dirname(p), {
 // The fake agent. A skill "fires" when a word of its description's trigger list is in the prompt;
 // its body is then obeyed: `WRITE <file> <text>` creates a file. Judge calls (no tools) vote PASS
 // when the content under judgement holds the word "quagga". A prompt holding "hang" never returns;
-// one holding "nest" starts the command in FAKE_NEST and reports how it ended.
+// one holding "nest" starts the command in FAKE_NEST and reports how it ended; one holding "look
+// around" names each path of FAKE_FOUND it can see; one holding "recite" names FAKE_HEARD unseen.
 const FAKE = write('fake-agent.mjs', `
 import { readFileSync, readdirSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -40,6 +41,7 @@ else {
     out.text = 'done with ' + name;
   }
   if (prompt.includes('look around')) for (const p of process.env.FAKE_FOUND.split(',')) if (existsSync(p)) out.text += ' found ' + p;
+  if (prompt.includes('recite')) out.text += ' heard of ' + process.env.FAKE_HEARD;
   if (prompt.includes('nest')) { const r = spawnSync(process.execPath, process.env.FAKE_NEST.split(' '), { encoding: 'utf8' }); out.text += ' nested exit ' + r.status + ': ' + r.stderr.trim(); }
   if (existsSync('BOOM')) out.error = 'agent blew up';
   console.log(JSON.stringify(out));
@@ -248,6 +250,25 @@ test('the case, the skill source and --hide paths are hidden from the agent wher
   assert.deepEqual((await run(dir, { hide: [extra], canHide: false })).errors, [`with#1: ${saw(extra)}`, `without#1: ${saw(extra)}`]);
   process.env.FAKE_FOUND = '/somewhere/else';
   assert.deepEqual((await run(dir, { canHide: false })).errors, []);
+});
+
+test('a transcript that names only a hidden folder is not an error where folders are hidden, and still is where they are not', async () => {
+  const dir = makeCase('lists-folders', { prompt: 'Please stamp it, and look around first.', graders: { exists: '---\ntype: file_exists\npath: STAMP.txt\n---\nmade\n' } });
+  const extra = dirname(write('listed/other-case/prompt.md', 'a sibling case'));
+  const saw = `left its workspace and saw ${extra} — the answer was on the machine, nothing was measured`;
+  process.env.FAKE_FOUND = extra; // what a listing of folder names prints: the folder is there, and empty for the agent
+  const r = await run(dir, { hide: [extra] });
+  assert.deepEqual(r.errors, CAN_HIDE ? [] : [`with#1: ${saw}`, `without#1: ${saw}`], 'an empty folder gave nothing away');
+  if (CAN_HIDE) assert.equal(r.score, 1, 'the run was measured');
+  assert.deepEqual((await run(dir, { hide: [extra], canHide: false })).errors, [`with#1: ${saw}`, `without#1: ${saw}`], 'not hidden: the folder could have been read');
+});
+
+test('a transcript that names a file below a hidden folder is an error, hidden or not', async () => {
+  const dir = makeCase('names-a-file', { prompt: 'Please stamp it, and recite.', graders: { exists: '---\ntype: file_exists\npath: STAMP.txt\n---\nmade\n' } });
+  const extra = dirname(write('named/other-case/prompt.md', 'a sibling case'));
+  const saw = `left its workspace and saw ${extra} — the answer was on the machine, nothing was measured`;
+  process.env.FAKE_HEARD = join(extra, 'prompt.md');
+  for (const canHide of [CAN_HIDE, false]) assert.deepEqual((await run(dir, { hide: [extra], canHide })).errors, [`with#1: ${saw}`, `without#1: ${saw}`], `hidden: ${canHide}`);
 });
 
 test('a run count or a cost cap that is not a positive number stops the run before anything is spent', async () => {

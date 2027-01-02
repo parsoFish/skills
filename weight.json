@@ -11,16 +11,16 @@
   },
   "baseline": {
     "repo/cases": 65142,
-    "repo/harness": 333511,
-    "repo/maxScript": 19380,
+    "repo/harness": 335502,
+    "repo/maxScript": 19465,
     "skill/architecture/always": 251,
     "skill/architecture/demand": 0,
     "skill/architecture/disk": 24939,
     "skill/architecture/files": 8,
     "skill/architecture/trigger": 2201,
     "skill/eval-authoring/always": 215,
-    "skill/eval-authoring/demand": 5026,
-    "skill/eval-authoring/disk": 22603,
+    "skill/eval-authoring/demand": 5082,
+    "skill/eval-authoring/disk": 22688,
     "skill/eval-authoring/files": 4,
     "skill/eval-authoring/trigger": 3510,
     "skill/kb-compass/always": 188,
@@ -105,6 +105,17 @@
         "repo/cases": [65020, 65144],
         "repo/harness": [333105, 333511],
         "skill/kb-compass/disk": [16858, 17104]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "the workspace check tells a hidden folder's bare name from a path below it: one condition in the runner, two tests of it, and the isolation paragraph of the case format; no budget changed",
+      "raised": {
+        "repo/harness": [333511, 335502],
+        "repo/maxScript": [19380, 19465],
+        "skill/eval-authoring/demand": [5026, 5082],
+        "skill/eval-authoring/disk": [22603, 22688]
       }
     }
   ]

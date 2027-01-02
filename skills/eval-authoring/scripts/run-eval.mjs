@@ -165,8 +165,8 @@ const RULE = 'Work only inside the current directory and the folders of installe
 /** Runs one arm once: a fresh copy of the fixture, the agent, then every grader that applies.
  * Each workspace sits alone in its own temp directory, so nothing about the other arm or the
  * skill is in its ancestry. The case, the skill source and any --hide path are hidden from the
- * agent where the OS allows; a run whose transcript still names one found the answer on the
- * machine, and is an error. */
+ * agent where the OS allows; a run whose transcript names a path below one (or the folder
+ * itself, where nothing is hidden: hidden, it is empty) found the answer, and is an error. */
 async function runArm(kind, n, c, ctx) {
   const home = temp();
   ctx.homes.push({ home, label: `${kind}-${n}` });
@@ -174,7 +174,7 @@ async function runArm(kind, n, c, ctx) {
   cpSync(ctx.template, ws, { recursive: true });
   const call = { model: ctx.model, tools: c.tools ?? ctx.adapter.tools, maxTurns: c.maxTurns, maxCostUsd: ctx.maxCostUsd, skillsHome: kind === 'with' ? ctx.skillsHome : null, rule: RULE, system: null };
   const r = await invoke(ctx.adapter, c.prompt, call, { cwd: ws, timeoutMs: c.timeoutMs, log: join(ctx.root, `${kind}-${n}.log`), hide: ctx.canHide ? ctx.sources : [] });
-  const seen = ctx.sources.find(p => r.raw.includes(p));
+  const seen = ctx.sources.find(p => r.raw.includes(ctx.canHide ? p + '/' : p));
   const leak = seen ? `left its workspace and saw ${seen} — the answer was on the machine, nothing was measured` : null;
   const arm = { ws, template: ctx.template, text: r.text ?? '', loaded: r.loaded ?? [], skill: ctx.skill };
   const rows = await Promise.all(c.graders.map(g => (kind === 'without' && g.type === 'fired' ? null : GRADERS[g.type](g, arm, ctx))));
