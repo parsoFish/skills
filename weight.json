@@ -10,8 +10,8 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 66075,
-    "repo/harness": 335538,
+    "repo/cases": 69135,
+    "repo/harness": 335697,
     "repo/maxScript": 19465,
     "skill/architecture/always": 251,
     "skill/architecture/demand": 0,
@@ -132,6 +132,15 @@
       "why": "architecture/documents-a-typescript-service narrowed at the owner's word: two things that read like an import and are none (a commented-out import, import text in a string), named in the fixture and its cycle grader; no budget changed",
       "raised": {
         "repo/cases": [65142, 66075]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "architecture/documents-a-typescript-service rebuilt at the owner's word so that a run without the skill no longer reads the facts off a sample: 29 dependencies in the import forms real code uses, and a cycle whose last edge is a deep dynamic import; no budget changed",
+      "raised": {
+        "repo/cases": [66075, 69135],
+        "repo/harness": [335538, 335697]
       }
     }
   ]
