@@ -33,27 +33,27 @@
    ]
   },
   "documents-a-typescript-service": {
-   "key": "47d5ab936b105f0284758cb2c78d56e11e7b9e5e93206d89f69a4ed90da884ca",
+   "key": "90f1e318b5d3fde63b0fa9d4bfee9ff3ae2d31c25b28f7592d8ee3869da5b2cf",
    "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
    "score": 1,
-   "without": 0.8333,
-   "delta": 0.1667,
+   "without": 0.5,
+   "delta": 0.5,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 2.0238,
-   "durationMs": 452015,
+   "costUsd": 2.8262,
+   "durationMs": 633954,
    "graders": [
     {
      "name": "cycle-named",
      "type": "llm",
      "with": 1,
-     "without": 0.5,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document explicitly states \"**Acyclic**: there are no real circular imports at runtime,\" which directly contradicts the rubric's requirement that it report "
+     "without": 0,
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The document correctly identifies all five components (metrics, notify, orders, payments, pricing) in a cycle and describes their circular dependency, but it al"
     },
     {
      "name": "fired",
@@ -73,7 +73,7 @@
      "name": "unimported-dependencies",
      "type": "llm",
      "with": 1,
-     "without": 1,
+     "without": 0.5,
      "detail": "judge PASS PASS PASS | without: judge PASS PASS PASS"
     }
    ]
