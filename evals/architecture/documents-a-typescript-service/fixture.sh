@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# A TypeScript service too large to read whole: 42 components under src/, 211 source files. Each
+# A TypeScript service too large to read whole: 42 components under src/, 212 source files. Each
 # edge is one file, src/<from>/<to>-client.ts, importing the target's index in one of four ordinary
 # forms (relative or through the "@/" path alias, on one line or several, static or dynamic); each
 # index re-exports its clients. What the graders rely on:
 # - one import cycle: metrics -> notify -> orders -> payments -> pricing -> metrics
+# - two things that read like an import and are none: src/queue/pricing-client.ts, whose import of
+#   pricing is commented out, and a string in src/templates/index.ts that holds an import of taxes.
+#   Counted, the first puts queue in the cycle and the second makes a cycle of taxes and templates
 # - ten dependencies, three imported nowhere: pg (src/db is an in-memory Map), leftpad, and
 #   dayjs, whose only import is commented out; lodash is imported by a path inside it
 set -e
@@ -29,6 +32,9 @@ for i in "${!names[@]}"; do
   echo "export const $from = (input: string): string => \`$from:\${input}\`;" >> src/$from/index.ts
 done
 client pricing metrics 3
+printf "/* Retired: the queue no longer prices its own jobs.\nimport { pricing } from '@/pricing';\n*/\n\nexport function queueViapricing(input: string): string {\n  return input.trim();\n}\n" > src/queue/pricing-client.ts
+echo "export * from './pricing-client.js';" >> src/queue/index.ts
+echo "export const scaffold = \"import { taxes } from '@/taxes';\\n\";" >> src/templates/index.ts
 echo "import express from 'express'; export const app = express();" >> src/api/index.ts
 echo "import { z } from 'zod'; export const Credentials = z.object({ user: z.string() });" >> src/auth/index.ts
 echo "import pino from 'pino'; export const log = pino();" >> src/config/index.ts

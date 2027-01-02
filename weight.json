@@ -10,7 +10,7 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 65142,
+    "repo/cases": 66075,
     "repo/harness": 335538,
     "repo/maxScript": 19465,
     "skill/architecture/always": 251,
@@ -124,6 +124,14 @@
       "why": "gate.config.json hides the installed skill copies of a cloud session (/root/.claude/skills) from measured runs: one line; no budget changed",
       "raised": {
         "repo/harness": [335502, 335538]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "architecture/documents-a-typescript-service narrowed at the owner's word: two things that read like an import and are none (a commented-out import, import text in a string), named in the fixture and its cycle grader; no budget changed",
+      "raised": {
+        "repo/cases": [65142, 66075]
       }
     }
   ]
