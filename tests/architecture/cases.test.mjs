@@ -16,11 +16,12 @@ const built = (t, name) => {
   return { run, doc: file => readFileSync(join(root, 'docs/architecture', file), 'utf8') };
 };
 
-test('the service fixture has one cycle of five and three dependencies nothing imports', t => {
+test('the service fixture has one cycle of five and seven dependencies nothing imports', t => {
   const { run, doc } = built(t, 'documents-a-typescript-service');
-  assert.match(run.stdout, /^42 components, 169 import edges, 1 cycle · 10 dependencies, 3 with no import found$/m);
+  assert.match(run.stdout, /^42 components, 169 import edges, 1 cycle · 29 dependencies, 7 with no import found$/m);
   assert.match(doc('components.md'), /^\| metrics, notify, orders, payments, pricing \|$/m);
-  assert.deepEqual(doc('deps.md').match(/^\| \S+ (?=.*\| none found \|$)/gm), ['| dayjs ', '| leftpad ', '| pg ']);
+  assert.doesNotMatch(doc('components.md'), /not resolved/, 'every import of the fixture resolves');
+  assert.deepEqual(doc('deps.md').match(/^\| \S+ (?=.*\| none found \|$)/gm), ['| axios ', '| dayjs ', '| handlebars ', '| leftpad ', '| passport ', '| pg ', '| winston ']);
 });
 
 test('the drift fixture has exactly one undeclared import and one declared edge the code lacks', t => {

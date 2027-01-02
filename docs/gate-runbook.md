@@ -20,7 +20,7 @@ To look at one case closely, run it alone and keep the transcripts and workspace
 | `near-miss score … < 1` | The skill loaded on a request it must leave alone (tighten the description and "When not to use"), or that case's scored grader failed. |
 | `a run errored: …` | The rows below; any other text is the agent CLI's own, most often a turn limit or `maxCostUsd` of `gate.config.json`. Make the task smaller before raising a limit. |
 | `timed out after …` | The case's `timeout_seconds` (in `prompt.md`) ran out. Make the task smaller. |
-| `left its workspace and saw …` | The agent found the case, the skill's source or a hidden folder, so nothing was measured. They are hidden only on Linux as root: run the gate there, or in a clean container. |
+| `left its workspace and saw …` | The agent named a path inside the case, the skill's source or a hidden folder, so nothing was measured. They are hidden only on Linux as root, where their bare names in a listing are not an error: run the gate there, or in a clean container. |
 | `cannot start …` | The agent's command-line tool is not installed, not on `PATH` or not signed in. |
 | `setup: …` | The fixture failed or a grader cannot be applied; the message names the file. |
 | `FAIL spend cap …` | `--max-cost-usd` ran out. The evidence so far is kept: run the gate again to continue. |

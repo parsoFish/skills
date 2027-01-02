@@ -4,6 +4,10 @@ All notable changes to this repo. Conventional commits drive entries; one line p
 
 ## Unreleased
 
+## 0.4.1 — 2027-01-02
+- fix(evals): the fixture of `architecture/documents-a-typescript-service` is no longer uniform. A run without the skill had come to score 1 by reading the import graph off file names; the cycle's last edge is now a deep dynamic import, and 29 dependencies are imported in the forms real code uses, with seven imported nowhere.
+- fix(eval-authoring): where the runner hides the case, the skill's source and `--hide` folders, a run that only lists one of them by name is no longer reported as having left its workspace (the folder is empty for the agent); naming a path below one still is. The gate also hides the skills a cloud session has installed under /root/.claude/skills, which a run without the skill could read.
+
 ## 0.4.0 — 2027-01-01
 - feat(kb-compass): new skill. Records a fact in a repository's notes with a footnote quoting the exact words of the file that decides it, and one script finds the page that covers a topic and reports every quote whose source has changed, moved or gone.
 

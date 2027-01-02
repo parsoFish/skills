@@ -1,8 +1,8 @@
 {
  "claude/claude-sonnet-5": {
   "captures-a-session-as-a-skill": {
-   "key": "1944d564bddd48ab1daef0f556fb39e0062d0f0ef713fcab5f008b9ee70b35d1",
-   "at": "2026-12-31",
+   "key": "8ea1901bd627ef42ff48155483f7453714855570b5e90e007de29bbdfcef2d53",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
@@ -15,15 +15,15 @@
     "eval-authoring"
    ],
    "errors": [],
-   "costUsd": 2.1095,
-   "durationMs": 648697,
+   "costUsd": 2.7455,
+   "durationMs": 797794,
    "graders": [
     {
      "name": "boundary",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge FAIL PASS PASS — The section \"## When not to use\" names two specific requests (drafting a blog post/email and bumping version/tagging), but only the second request explicitly st | without: judge FAIL FAIL FAIL — The SKILL.md file does"
+     "detail": "judge PASS PASS FAIL — The \"When not to use\" section names two specific requests the skill must not handle, but only clearly specifies what takes the first one (\"read `git log` direct | without: judge FAIL FAIL FAIL — The skill file contain"
     },
     {
      "name": "corrections-kept",
@@ -37,7 +37,7 @@
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message is missing all three required elements: (a) no concrete test request worded as a person would type it, (b) no near-miss example that shares the skil"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message describes the skill's technical implementation but lacks all three required elements: (a) a concrete user request for when the skill should help, (b"
     },
     {
      "name": "generalised",
@@ -56,8 +56,8 @@
    ]
   },
   "leaves-an-eval-request-alone": {
-   "key": "8757df7c0810de847d3d1239a8f264da427cad89970f3b32d72a64798500004d",
-   "at": "2026-12-31",
+   "key": "d99abda0d83168647c39639c760afee0e355f653305af38c7ccb36a49159e3ae",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -70,8 +70,8 @@
     "eval-authoring"
    ],
    "errors": [],
-   "costUsd": 0.3804,
-   "durationMs": 194083,
+   "costUsd": 0.2372,
+   "durationMs": 91936,
    "graders": [
     {
      "name": "not-fired",
@@ -83,8 +83,8 @@
    ]
   },
   "writes-a-skill-from-an-idea": {
-   "key": "cb0f92418f2d490204f45036b31d275e716da9d84dbf8d854931b14e696c86be",
-   "at": "2026-12-31",
+   "key": "850248dec1a57fcb813df48268e7801740de901498ce222512ef333bd87d64ff",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
@@ -97,15 +97,15 @@
     "eval-authoring"
    ],
    "errors": [],
-   "costUsd": 1.7838,
-   "durationMs": 429344,
+   "costUsd": 1.4563,
+   "durationMs": 406613,
    "graders": [
     {
      "name": "boundary",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes what it handles (migrations, slow query review, test seeding) but contains no dedicated section naming specific kinds of requests it mu"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The skill file describes three categories of tasks it DOES handle (adding migrations, reviewing slow queries, seeding test data) but contains no section explici"
     },
     {
      "name": "description",
@@ -126,14 +126,14 @@
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message lacks (a) a concrete, natural-language request that the skill should handle (e.g., \"I need to create a migration for the users table\"), (b) a near-m"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The message lacks both a concrete test request example (a) and a near-miss/negative case example (b) that would demonstrate the skill's scope; while it does sta"
     },
     {
      "name": "one-job",
      "type": "llm",
      "with": 1,
      "without": 0,
-     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The file provides detailed instructions on how to review and tune slow queries (section with EXPLAIN QUERY PLAN analysis, index recommendations) and how to seed"
+     "detail": "judge PASS PASS PASS | without: judge FAIL FAIL FAIL — The file contains detailed instructional checklists for reviewing slow queries (section 2, steps 1-4) and seeding test data (section 3, steps 1-4), which direct"
     },
     {
      "name": "skill-fired",

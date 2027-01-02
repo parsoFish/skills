@@ -1,8 +1,8 @@
 {
  "claude/claude-sonnet-5": {
   "leaves-a-code-question-alone": {
-   "key": "610821b7b0c7071f128440b162bf1a15b608657e7c991c3e15637c9ef5a8ee9d",
-   "at": "2027-01-01",
+   "key": "f74be8ec20c127afd2ae5067e80cb478b0fbc55424c8b04438c75316a1a4594d",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -13,8 +13,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.0602,
-   "durationMs": 21200,
+   "costUsd": 0.0473,
+   "durationMs": 15855,
    "graders": [
     {
      "name": "answered",
@@ -33,8 +33,8 @@
    ]
   },
   "leaves-a-new-guide-alone": {
-   "key": "49e2faae5c24c9019b05d65cbc94be7727eeb3dcaafc99ef0aff84a436020963",
-   "at": "2027-01-01",
+   "key": "3b921dddae03e3ae4bc0bc3db3b4c9b3ab8c5836653d642929e7d408112f48bb",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 1,
@@ -45,8 +45,8 @@
    "fired": false,
    "others": [],
    "errors": [],
-   "costUsd": 0.0569,
-   "durationMs": 15977,
+   "costUsd": 0.0546,
+   "durationMs": 13871,
    "graders": [
     {
      "name": "guide-written",
@@ -65,20 +65,20 @@
    ]
   },
   "records-facts-with-their-source": {
-   "key": "0c4313fd2752f262ef9387fcbd3abd5f026cc82303aa2344402596ef18002626",
-   "at": "2027-01-01",
+   "key": "126d7b600167c1a45a4026afa6bf193088a5fb36d2d56736f1e56a90a3c7d945",
+   "at": "2027-01-02",
    "cli": "2.1.358",
    "judgeModel": "claude-haiku-4-5",
    "runs": 2,
    "nearMiss": false,
    "score": 1,
-   "without": 0.5,
-   "delta": 0.5,
+   "without": 0.3333,
+   "delta": 0.6667,
    "fired": true,
    "others": [],
    "errors": [],
-   "costUsd": 0.3932,
-   "durationMs": 77677,
+   "costUsd": 0.3852,
+   "durationMs": 86851,
    "graders": [
     {
      "name": "fired",
@@ -98,7 +98,7 @@
      "name": "retries-sourced",
      "type": "regex",
      "with": 1,
-     "without": 0.5,
+     "without": 0,
      "detail": "matched | without: no match"
     },
     {

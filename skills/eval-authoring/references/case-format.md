@@ -125,8 +125,9 @@ with-skill run only. The agent starts without the machine's own settings, skills
 refuses inside a run, so no case can ask the agent to measure anything.
 
 The case and the skill's source are still on the machine. On Linux as root the runner hides
-them, and any folder named with `--hide`, from the agent's process. Anywhere else, or if a run
-names one of them anyway, the run is reported in `errors` instead of scored. Other look-alike
+them, and any folder named with `--hide`, from the agent's process: each is empty to it, and a
+run that names a path below one is reported in `errors` instead of scored. Anywhere else, so is
+a run that names one of them at all. Other look-alike
 material on the machine is neither hidden nor detected: for a number that must be trusted, or a
 case from an untrusted source, run inside a container.
 

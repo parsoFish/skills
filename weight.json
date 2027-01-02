@@ -10,17 +10,17 @@
     "repo/perSkill": 117700
   },
   "baseline": {
-    "repo/cases": 65142,
-    "repo/harness": 333511,
-    "repo/maxScript": 19380,
+    "repo/cases": 69135,
+    "repo/harness": 335697,
+    "repo/maxScript": 19465,
     "skill/architecture/always": 251,
     "skill/architecture/demand": 0,
     "skill/architecture/disk": 24939,
     "skill/architecture/files": 8,
     "skill/architecture/trigger": 2201,
     "skill/eval-authoring/always": 215,
-    "skill/eval-authoring/demand": 5026,
-    "skill/eval-authoring/disk": 22603,
+    "skill/eval-authoring/demand": 5082,
+    "skill/eval-authoring/disk": 22688,
     "skill/eval-authoring/files": 4,
     "skill/eval-authoring/trigger": 3510,
     "skill/kb-compass/always": 188,
@@ -105,6 +105,42 @@
         "repo/cases": [65020, 65144],
         "repo/harness": [333105, 333511],
         "skill/kb-compass/disk": [16858, 17104]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "the workspace check tells a hidden folder's bare name from a path below it: one condition in the runner, two tests of it, and the isolation paragraph of the case format; no budget changed",
+      "raised": {
+        "repo/harness": [333511, 335502],
+        "repo/maxScript": [19380, 19465],
+        "skill/eval-authoring/demand": [5026, 5082],
+        "skill/eval-authoring/disk": [22603, 22688]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "gate.config.json hides the installed skill copies of a cloud session (/root/.claude/skills) from measured runs: one line; no budget changed",
+      "raised": {
+        "repo/harness": [335502, 335538]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "architecture/documents-a-typescript-service narrowed at the owner's word: two things that read like an import and are none (a commented-out import, import text in a string), named in the fixture and its cycle grader; no budget changed",
+      "raised": {
+        "repo/cases": [65142, 66075]
+      }
+    },
+    {
+      "when": "2027-01-02",
+      "who": "runner workspace-check fix (agent)",
+      "why": "architecture/documents-a-typescript-service rebuilt at the owner's word so that a run without the skill no longer reads the facts off a sample: 29 dependencies in the import forms real code uses, and a cycle whose last edge is a deep dynamic import; no budget changed",
+      "raised": {
+        "repo/cases": [66075, 69135],
+        "repo/harness": [335538, 335697]
       }
     }
   ]

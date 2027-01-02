@@ -3,6 +3,7 @@
   "minDelta": 0.25,
   "maxCostUsd": 3,
   "jobs": 2,
+  "hide": ["/root/.claude/skills"],
   "judgeModel": "claude-haiku-4-5",
   "matrix": [
     { "agent": "claude", "model": "claude-sonnet-5", "primary": true },
